@@ -180,6 +180,17 @@ export const Footer: React.FC<{ uiLang: UILang; rules: RulesConfig; texts: Texts
           <div className="text-xs text-[#9698a3]/80">
             {isRtl ? texts.cityCountryAr : texts.cityCountryEn}
           </div>
+          <div className="text-[11px] text-[#9698a3]/75 mt-1">
+            {isRtl ? 'تطوير وترخيص: ' : 'Developed & Licensed by '}
+            <a
+              href="https://github.com/albalasih"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#D8A107] hover:underline font-semibold"
+            >
+              Aflak AI
+            </a>
+          </div>
         </div>
       </div>
     </footer>

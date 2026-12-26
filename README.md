@@ -44,3 +44,16 @@ Upload the generated `dist/` folder to any static HTTPS web server (`alquds.edu`
    - Add your Tauri Ed25519 private key (`aqu-thesis-toolkit.key`) to your GitHub repository under **Settings → Secrets and variables → Actions** as `TAURI_SIGNING_PRIVATE_KEY` (leave `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` empty if generated with `--ci`).
    - Push a version tag (e.g. `git tag v1.0.1 && git push --tags`) or click **Run workflow** on **Release Signed Windows App & Auto-Updater** in GitHub's Actions tab.
    - GitHub Actions compiles the signed Windows updater bundle + `latest.json` + portable `AQU-Thesis-Toolkit.exe` and publishes them to GitHub Releases. Installed apps detect the update on launch, verify the Ed25519 signature, install passively, and restart.
+
+## License & Custom Projects (Aflak AI)
+
+Copyright © 2026 **Aflak AI**. All Rights Reserved.  
+See the [LICENSE](./LICENSE) file for full terms.
+
+*(Al-Quds University's name, seal, official formatting guide, and thesis templates remain the property of Al-Quds University.)*
+
+### Order Custom Apps & Software Projects
+Need a custom desktop app (`.exe`), web platform, university/institutional tool, or AI-powered automation system? Contact **Aflak AI**:
+- **Email:** albalasih@gmail.com
+- **GitHub:** https://github.com/albalasih
+

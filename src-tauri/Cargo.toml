@@ -2,7 +2,8 @@
 name = "aqu-thesis-toolkit"
 version = "1.0.0"
 description = "Al-Quds University Master's Thesis Formatting Toolkit"
-authors = ["Al-Quds University Deanship of Graduate Studies"]
+authors = ["Aflak AI <albalasih@gmail.com>"]
+license = "LicenseRef-Aflak-AI-Proprietary"
 edition = "2021"
 
 [lib]
