@@ -1,0 +1,76 @@
+name: Release Signed Windows App & Auto-Updater
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Release version tag (e.g. v1.0.1)'
+        required: true
+        default: 'v1.0.1'
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Stamp GitHub repository coordinates & release version
+        shell: bash
+        run: |
+          RAW_TAG="${{ github.event.inputs.version_tag || github.ref_name }}"
+          CLEAN_VER="${RAW_TAG#v}"
+          echo "RELEASE_VER=${CLEAN_VER}" >> "$GITHUB_ENV"
+          node scripts/set-github-repo.mjs "${{ github.repository }}" "${CLEAN_VER}"
+
+      - name: Run template verification & Vitest unit suite
+        run: npm test
+
+      - name: Build signed Windows installer & publish latest.json to GitHub Releases
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'AQU Thesis Formatting Toolkit v__VERSION__'
+          releaseBody: |
+            ### Al-Quds University — Master's Thesis Formatting Toolkit (v__VERSION__)
+            - **Auto-updating Windows Installer:** Download `AQU-Thesis-Toolkit_${{ env.RELEASE_VER }}_x64-setup.exe` (supports automatic one-click updates).
+            - **Portable Single File:** Download `AQU-Thesis-Toolkit.exe` (runs immediately with zero installation).
+            - **Privacy:** 100% offline/local `.docx` processing; zero student files are ever uploaded.
+          releaseDraft: false
+          prerelease: false
+
+      - name: Attach standalone portable AQU-Thesis-Toolkit.exe to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f "src-tauri/target/release/AQU-Thesis-Toolkit.exe" ]; then
+            gh release upload "v${RELEASE_VER}" "src-tauri/target/release/AQU-Thesis-Toolkit.exe#AQU-Thesis-Toolkit.exe" --clobber
+          fi

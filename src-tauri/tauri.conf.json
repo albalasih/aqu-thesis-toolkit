@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AQU-Thesis-Toolkit",
+  "version": "1.0.0",
+  "identifier": "edu.alquds.thesis-toolkit",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "أداة تنسيق رسائل الماجستير — جامعة القدس | Al-Quds University Thesis Toolkit",
+        "width": 1240,
+        "height": 820,
+        "minWidth": 800,
+        "minHeight": 600,
+        "center": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' http://tauri.localhost https://tauri.localhost; script-src 'self' http://tauri.localhost https://tauri.localhost; style-src 'self' 'unsafe-inline' http://tauri.localhost https://tauri.localhost; font-src 'self' data: http://tauri.localhost https://tauri.localhost; img-src 'self' data: blob: http://tauri.localhost https://tauri.localhost; worker-src 'self' blob: http://tauri.localhost https://tauri.localhost; connect-src 'self' ipc: http://ipc.localhost http://tauri.localhost https://tauri.localhost https://github.com https://*.githubusercontent.com https://*.github.io;"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU1OUFEOTVBNDk4REJFMzIKUldReXZvMUpXdG1hVlNWdW1MQmFpZEJCTVorTEgyR1hES3BmZHVBcVpMTEFWMTNPSlQ4SS9zYnUK",
+      "endpoints": [
+        "https://github.com/albalasih/aqu-thesis-toolkit/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

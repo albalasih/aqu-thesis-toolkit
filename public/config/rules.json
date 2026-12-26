@@ -1,0 +1,101 @@
+{
+  "guideVersion": "2025.1",
+  "effectiveDate": "2025-01-01",
+  "authorityAr": "دليل مواصفات كتابة الرسائل/ الأطروحات الجامعية — عمادة الدراسات العليا، جامعة القدس (2025)",
+  "authorityEn": "Thesis & Dissertation Writing Specifications Guide — Deanship of Graduate Studies, Al-Quds University (2025)",
+  "maxBodyPages": 250,
+  "paper": {
+    "name": "A4",
+    "widthMm": 210,
+    "heightMm": 297,
+    "widthTwips": 11906,
+    "heightTwips": 16838,
+    "toleranceTwips": 90
+  },
+  "arabic": {
+    "marginsCm": {
+      "top": 2.5,
+      "bottom": 2.5,
+      "right": 3.0,
+      "left": 2.5,
+      "toleranceCm": 0.12
+    },
+    "fonts": {
+      "body": "Simplified Arabic",
+      "latinInBody": "Times New Roman"
+    },
+    "sizesPt": {
+      "coverTitle": 18,
+      "dedicationTitle": 18,
+      "dedicationBody": 16,
+      "declarationTitle": 16,
+      "declarationBody": 14,
+      "chapterHeading": 16,
+      "subheading": 14,
+      "body": 14,
+      "tableDefault": 14,
+      "tableMin": 10,
+      "footnote": 12
+    },
+    "lineSpacing": {
+      "body": 1.0,
+      "headings": 1.0,
+      "captions": 1.0,
+      "references": 1.0
+    },
+    "frontMatterNumberFormat": "arabicAbjad",
+    "tocPlacement": "end"
+  },
+  "english": {
+    "marginsCm": {
+      "top": 2.5,
+      "bottom": 2.5,
+      "right": 2.5,
+      "left": 3.0,
+      "toleranceCm": 0.12
+    },
+    "fonts": {
+      "body": "Times New Roman",
+      "arabicInBody": "Simplified Arabic"
+    },
+    "sizesPt": {
+      "coverTitle": 18,
+      "dedicationTitle": 18,
+      "dedicationBody": 16,
+      "declarationTitle": 14,
+      "declarationBody": 12,
+      "chapterHeading": 14,
+      "subheading": 12,
+      "body": 12,
+      "tableDefault": 12,
+      "tableMin": 8,
+      "footnote": 10
+    },
+    "lineSpacing": {
+      "body": 1.15,
+      "headings": 1.0,
+      "captions": 1.0,
+      "references": 1.0
+    },
+    "frontMatterNumberFormat": "lowerRoman",
+    "tocPlacement": "start"
+  },
+  "shared": {
+    "firstLineIndentCm": 0,
+    "chapterTopBlankLines": 7,
+    "chapterTopSpacePt": 84,
+    "requireBlackTextOnly": true,
+    "requireWesternDigitsOnly": true,
+    "tableCaptionPosition": "above",
+    "figureCaptionPosition": "below",
+    "centerTablesAndFigures": true,
+    "abstractMinWords": 200,
+    "abstractTargetMaxWords": 300,
+    "abstractHardMaxWords": 600,
+    "requireKeywordsBothLanguages": true,
+    "singleLanguageDeclaration": true,
+    "apaEdition": "APA 7th Edition",
+    "forbidAcademicTitlesInReferences": true,
+    "footnoteSeparatorLengthCm": 3.5
+  }
+}

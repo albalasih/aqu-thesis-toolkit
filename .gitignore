@@ -1,0 +1,16 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+src-tauri/target/
+tsconfig.tsbuildinfo
+
+# Never commit Tauri updater private keys or secrets
+*.key
+*.pem
+.tauri/
+.env
+.env.*
+
+# OS / Editor metadata
+.DS_Store
+Thumbs.db

@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --aqu-primary: #D8A107;
+  --aqu-primary-dark: #b68604;
+  --aqu-charcoal: #2b2c36;
+  --aqu-charcoal-alt: #363845;
+  --aqu-burgundy: #89191c;
+  --aqu-navy: #11527a;
+  --aqu-secondary: #6b748b;
+  --aqu-bg: #f2f4f5;
+  --aqu-border: #dce0e3;
+  --aqu-faded: #9698a3;
+}
+
+html[dir="rtl"] body {
+  font-family: 'Cairo', 'Simplified Arabic', Tahoma, sans-serif;
+}
+
+html[dir="ltr"] body {
+  font-family: 'Lato', 'Segoe UI', system-ui, sans-serif;
+}
+
+.thesis-preview-ar {
+  font-family: 'Simplified Arabic', 'Traditional Arabic', 'Cairo', serif;
+}
+
+.thesis-preview-en {
+  font-family: 'Times New Roman', Georgia, serif;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-card {
+    box-shadow: none !important;
+    border: 1px solid #cccccc !important;
+    break-inside: avoid;
+  }
+}

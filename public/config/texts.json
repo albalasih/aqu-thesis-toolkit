@@ -1,0 +1,14 @@
+{
+  "supportEmail": "Dean.gs@staff.alquds.edu",
+  "universityNameAr": "جامعة القدس",
+  "universityNameEn": "Al-Quds University",
+  "deanshipNameAr": "عمادة الدراسات العليا",
+  "deanshipNameEn": "Deanship of Graduate Studies",
+  "cityCountryAr": "القدس – فلسطين",
+  "cityCountryEn": "Jerusalem – Palestine",
+  "declarationArMale": "أقر أنا الموقع أدناه معدّ الرسالة أنّها قُدّمت لجامعة القدس لنيل درجة الماجستير، وأنّها نتيجة أبحاثي الخاصة باستثناء ما تمّت الإشارة إليه حيثما ورد، وأنّ هذه الرسالة أو أي جزء منها لم يُقدَّم لنيل أي درجة علمية عليا لأي جامعة أو معهد آخر.",
+  "declarationArFemale": "أقر أنا الموقعة أدناه معدّة الرسالة أنّها قُدّمت لجامعة القدس لنيل درجة الماجستير، وأنّها نتيجة أبحاثي الخاصة باستثناء ما تمّت الإشارة إليه حيثما ورد، وأنّ هذه الرسالة أو أي جزء منها لم يُقدَّم لنيل أي درجة علمية عليا لأي جامعة أو معهد آخر.",
+  "declarationEn": "I hereby declare that I, the undersigned, have submitted this thesis to Al-Quds University in partial fulfillment of the requirements for the Master's degree. It is the result of my own independent research, except where explicitly indicated and cited, and neither this thesis nor any part of it has been previously submitted for any higher degree to any other university or institute.",
+  "macFontWarningAr": "تنبيه لمستخدمي macOS و LibreOffice: خط Simplified Arabic مدمج في نظام Windows ولا يتوفر افتراضياً على أجهزة Mac. لضمان تطابق ترقيم الصفحات والأسطر مع نسخة التسليم النهائية، يُنصح بتثبيت خط Simplified Arabic على جهازك أو المراجعة النهائية على برنامج Microsoft Word لنظام Windows.",
+  "macFontWarningEn": "Note for macOS & LibreOffice users: 'Simplified Arabic' ships with Windows and is not pre-installed on macOS. To avoid pagination shifts before final submission, install Simplified Arabic on your Mac or do a final pagination check in Microsoft Word on Windows."
+}

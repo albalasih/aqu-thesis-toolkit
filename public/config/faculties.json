@@ -1,0 +1,139 @@
+{
+  "updatedAt": "2025-01-01",
+  "faculties": [
+    {
+      "id": "sci-tech",
+      "nameAr": "كلية العلوم والتكنولوجيا",
+      "nameEn": "Faculty of Science and Technology",
+      "programs": [
+        { "id": "cs", "nameAr": "علم الحاسوب", "nameEn": "Computer Science", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" },
+        { "id": "cyber-sw", "nameAr": "هندسة البرمجيات السايبرمادية", "nameEn": "Cyber-Physical Software Engineering", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" },
+        { "id": "math", "nameAr": "الرياضيات", "nameEn": "Mathematics", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" },
+        { "id": "med-phys", "nameAr": "الفيزياء الطبية", "nameEn": "Medical Physics", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" },
+        { "id": "applied-ind-tech", "nameAr": "التكنولوجيا التطبيقية والصناعية", "nameEn": "Applied and Industrial Technology", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" }
+      ]
+    },
+    {
+      "id": "engineering",
+      "nameAr": "كلية نجاد الزعني للهندسة",
+      "nameEn": "Najjad Zeenni Faculty of Engineering",
+      "programs": [
+        { "id": "ece", "nameAr": "هندسة الإلكترونيات والحاسوب", "nameEn": "Electronics and Computer Engineering", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في الهندسة" }
+      ]
+    },
+    {
+      "id": "business",
+      "nameAr": "كلية الأعمال والاقتصاد",
+      "nameEn": "Faculty of Business and Economics",
+      "programs": [
+        { "id": "mba", "nameAr": "إدارة الأعمال", "nameEn": "Business Administration", "degreeEn": "MBA", "degreeAr": "ماجستير إدارة الأعمال" },
+        { "id": "acc-tax", "nameAr": "المحاسبة والضرائب", "nameEn": "Accounting and Taxation", "degreeEn": "M.A.", "degreeAr": "الماجستير" },
+        { "id": "dev-econ", "nameAr": "التنافسية واقتصاديات التنمية", "nameEn": "Competitiveness and Development Economics", "degreeEn": "M.A.", "degreeAr": "الماجستير" },
+        { "id": "land-mgmt", "nameAr": "إدارة الأراضي", "nameEn": "Land Management", "degreeEn": "M.A.", "degreeAr": "الماجستير" }
+      ]
+    },
+    {
+      "id": "public-health",
+      "nameAr": "كلية الصحة العامة",
+      "nameEn": "Faculty of Public Health",
+      "programs": [
+        { "id": "mph-epi", "nameAr": "الصحة العامة - علم الأوبئة", "nameEn": "Public Health (Epidemiology)", "degreeEn": "MPH", "degreeAr": "ماجستير الصحة العامة" },
+        { "id": "health-policy", "nameAr": "السياسات والإدارة الصحية", "nameEn": "Health Policy and Management", "degreeEn": "MPH", "degreeAr": "ماجستير الصحة العامة" },
+        { "id": "comm-mental-health", "nameAr": "الصحة النفسية المجتمعية", "nameEn": "Community Mental Health", "degreeEn": "M.Sc.", "degreeAr": "الماجستير" },
+        { "id": "infection-control", "nameAr": "الوقاية وضبط الأمراض المعدية", "nameEn": "Infectious Diseases Prevention and Control", "degreeEn": "M.Sc.", "degreeAr": "الماجستير" }
+      ]
+    },
+    {
+      "id": "health-prof",
+      "nameAr": "كلية المهن الصحية",
+      "nameEn": "Faculty of Health Professions",
+      "programs": [
+        { "id": "med-lab", "nameAr": "العلوم الطبية المخبرية", "nameEn": "Medical Laboratory Sciences", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" },
+        { "id": "mch-nursing", "nameAr": "تمريض صحة الأم والطفل", "nameEn": "Maternal and Child Health Nursing", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" },
+        { "id": "ped-nursing", "nameAr": "تمريض الأطفال", "nameEn": "Pediatric Nursing", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" },
+        { "id": "med-imaging", "nameAr": "التصوير الطبي", "nameEn": "Medical Imaging", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" },
+        { "id": "physiotherapy", "nameAr": "العلاج الطبيعي", "nameEn": "Physiotherapy", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" }
+      ]
+    },
+    {
+      "id": "medicine",
+      "nameAr": "كلية الطب البشري",
+      "nameEn": "Faculty of Medicine",
+      "programs": [
+        { "id": "biochem-molbio", "nameAr": "الكيمياء الحيوية والأحياء الجزيئية", "nameEn": "Biochemistry and Molecular Biology", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" }
+      ]
+    },
+    {
+      "id": "dentistry",
+      "nameAr": "كلية طب الأسنان",
+      "nameEn": "Faculty of Dentistry",
+      "programs": [
+        { "id": "aesthetic-dent", "nameAr": "طب الأسنان التجميلي", "nameEn": "Esthetic Dentistry", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" }
+      ]
+    },
+    {
+      "id": "pharmacy",
+      "nameAr": "كلية الصيدلة",
+      "nameEn": "Faculty of Pharmacy",
+      "programs": [
+        { "id": "pharm-sci", "nameAr": "العلوم الصيدلانية", "nameEn": "Pharmaceutical Sciences", "degreeEn": "M.Sc.", "degreeAr": "الماجستير في العلوم" }
+      ]
+    },
+    {
+      "id": "education",
+      "nameAr": "كلية العلوم التربوية",
+      "nameEn": "Faculty of Educational Sciences",
+      "programs": [
+        { "id": "edu-admin", "nameAr": "الإدارة التربوية", "nameEn": "Educational Administration", "degreeEn": "M.Ed.", "degreeAr": "الماجستير في التربية" },
+        { "id": "teaching-methods", "nameAr": "أساليب التدريس", "nameEn": "Teaching Methods", "degreeEn": "M.Ed.", "degreeAr": "الماجستير في التربية" },
+        { "id": "psych-counseling", "nameAr": "الإرشاد النفسي والتربوي", "nameEn": "Psychological and Educational Counseling", "degreeEn": "M.Ed.", "degreeAr": "الماجستير في التربية" },
+        { "id": "special-edu", "nameAr": "التربية الخاصة", "nameEn": "Special Education", "degreeEn": "M.Ed.", "degreeAr": "الماجستير في التربية" },
+        { "id": "early-childhood", "nameAr": "التعليم في الطفولة المبكرة", "nameEn": "Early Childhood Education", "degreeEn": "M.Ed.", "degreeAr": "الماجستير في التربية" }
+      ]
+    },
+    {
+      "id": "arts",
+      "nameAr": "كلية الآداب",
+      "nameEn": "Faculty of Arts",
+      "programs": [
+        { "id": "arabic-lit", "nameAr": "اللغة العربية وآدابها", "nameEn": "Arabic Language and Literature", "degreeEn": "M.A.", "degreeAr": "الماجستير في الآداب" },
+        { "id": "translation", "nameAr": "الترجمة الشفوية والتحريرية", "nameEn": "Translation and Interpreting", "degreeEn": "M.A.", "degreeAr": "الماجستير في الآداب" },
+        { "id": "criminology", "nameAr": "علم الجريمة", "nameEn": "Criminology", "degreeEn": "M.A.", "degreeAr": "الماجستير في الآداب" },
+        { "id": "islamic-archaeology", "nameAr": "الآثار الإسلامية", "nameEn": "Islamic Archaeology", "degreeEn": "M.A.", "degreeAr": "الماجستير في الآداب" },
+        { "id": "strategic-studies", "nameAr": "الدراسات الاستراتيجية والسياسات العامة", "nameEn": "Strategic Studies and Public Policy", "degreeEn": "M.A.", "degreeAr": "الماجستير في الآداب" },
+        { "id": "sports-business", "nameAr": "الريادة في الأعمال الرياضية", "nameEn": "Entrepreneurship in Sports Business", "degreeEn": "M.A.", "degreeAr": "الماجستير في الآداب" }
+      ]
+    },
+    {
+      "id": "law",
+      "nameAr": "كلية الحقوق",
+      "nameEn": "Faculty of Law",
+      "programs": [
+        { "id": "public-law", "nameAr": "القانون العام", "nameEn": "Public Law", "degreeEn": "LL.M.", "degreeAr": "الماجستير في القانون" },
+        { "id": "private-law", "nameAr": "القانون الخاص", "nameEn": "Private Law", "degreeEn": "LL.M.", "degreeAr": "الماجستير في القانون" },
+        { "id": "criminal-law", "nameAr": "القانون الجنائي", "nameEn": "Criminal Law", "degreeEn": "LL.M.", "degreeAr": "الماجستير في القانون" },
+        { "id": "digital-law", "nameAr": "القانون والأعمال الرقمية", "nameEn": "Law and Digital Business", "degreeEn": "LL.M.", "degreeAr": "الماجستير في القانون" }
+      ]
+    },
+    {
+      "id": "quran-islamic",
+      "nameAr": "كلية القرآن والدراسات الإسلامية",
+      "nameEn": "Faculty of Quran and Islamic Studies",
+      "programs": [
+        { "id": "fiqh", "nameAr": "الفقه والتشريع وأصوله", "nameEn": "Jurisprudence and Legislation", "degreeEn": "M.A.", "degreeAr": "الماجستير" },
+        { "id": "contemp-islamic", "nameAr": "الدراسات الإسلامية المعاصرة", "nameEn": "Contemporary Islamic Studies", "degreeEn": "M.A.", "degreeAr": "الماجستير" },
+        { "id": "tafsir", "nameAr": "التفسير وعلوم القرآن", "nameEn": "Tafsir and Quranic Sciences", "degreeEn": "M.A.", "degreeAr": "الماجستير" }
+      ]
+    },
+    {
+      "id": "institutes",
+      "nameAr": "المعاهد والمراكز المتخصصة",
+      "nameEn": "Specialized Institutes and Centers",
+      "programs": [
+        { "id": "jerusalem-studies", "nameAr": "الدراسات المقدسية (مركز دراسات القدس)", "nameEn": "Jerusalem Studies (Center for Jerusalem Studies)", "degreeEn": "M.A.", "degreeAr": "الماجستير" },
+        { "id": "digital-media", "nameAr": "الإعلام الرقمي والاتصال (معهد الإعلام العصري)", "nameEn": "Digital Media and Communication (Modern Media Institute)", "degreeEn": "M.A.", "degreeAr": "الماجستير" },
+        { "id": "sustainable-dev", "nameAr": "التنمية المستدامة (معهد التنمية المستدامة)", "nameEn": "Sustainable Development (Institute of Sustainable Development)", "degreeEn": "M.A.", "degreeAr": "الماجستير" }
+      ]
+    }
+  ]
+}

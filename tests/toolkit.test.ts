@@ -1,0 +1,350 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_FORM_VALUES,
+  FacultiesConfigSchema,
+  isConfiguredGithubRepo,
+  RulesConfigSchema,
+  TextsConfigSchema,
+  ThesisFormValues,
+  UpdateSourceConfigSchema
+} from '../src/schemas/configSchema';
+import {
+  clearCachedGithubConfig,
+  loadCachedGithubConfig,
+  syncRemoteConfigFromGithub
+} from '../src/utils/githubAutoUpdate';
+import { fillThesisTemplate } from '../src/ooxml/templateFiller';
+import { checkThesisDocx } from '../src/ooxml/formatChecker';
+import { applySafeAutoFix } from '../src/ooxml/safeAutoFix';
+import {
+  computeDocxTextFingerprint,
+  getByLocalName,
+  loadAndValidateDocx,
+  paragraphText,
+  parseXml
+} from '../src/ooxml/xmlUtils';
+
+const ROOT = path.resolve(__dirname, '..');
+const rules = RulesConfigSchema.parse(
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/rules.json'), 'utf-8'))
+);
+const faculties = FacultiesConfigSchema.parse(
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/faculties.json'), 'utf-8'))
+);
+const texts = TextsConfigSchema.parse(
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/texts.json'), 'utf-8'))
+);
+
+function readTemplateArrayBuffer(fileName: string): ArrayBuffer {
+  const buf = fs.readFileSync(path.join(ROOT, 'public/templates', fileName));
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+}
+
+describe('Al-Quds University Master Thesis Formatting Toolkit Suite (T-01 to T-16)', () => {
+  it('T-01 & T-03 (AR): fills official fixed AQU_Arabic_Merged.docx template with Custom XML + Double-Write & passes with 0 errors', async () => {
+    const arTpl = readTemplateArrayBuffer('AQU_Arabic_Merged.docx');
+    const form: ThesisFormValues = {
+      ...DEFAULT_FORM_VALUES,
+      thesisLanguage: 'ar',
+      studentGender: 'female',
+      studentNameAr: 'مريم خليل إبراهيم المقدسية',
+      studentNameEn: 'Maryam Khalil Ibrahim Al-Maqdisiya',
+      studentId: '2241988',
+      facultyId: 'sci-tech',
+      programId: 'cs',
+      titleAr: 'توظيف نماذج اللغة الكبيرة في دعم البحث العلمي الأكاديمي',
+      titleEn: 'Leveraging Large Language Models in Academic Scientific Research',
+      supervisorNameAr: 'محمود أحمد العلي',
+      supervisorNameEn: 'Mahmoud Ahmad Al-Ali',
+      chairRank: 'أ.د.',
+      chairName: 'سامر النتشة',
+      internalExaminerRank: 'د.',
+      internalExaminerName: 'هدى الشريف',
+      externalExaminerRank: 'د.',
+      externalExaminerName: 'رامي زيدان',
+      defenseDate: '20 / 05 / 2026',
+      includeDedication: true,
+      dedicationText: 'إلى والديّ الكريمين وعائلتي الغالية.',
+      includeAcknowledgements: true,
+      acknowledgementsText: 'أتقدم بجزيل الشكر لأستاذي المشرف وجامعة القدس.',
+      definitions: [
+        { term: 'LLM', definition: 'النماذج اللغوية الكبيرة القائمة على المحولات' },
+        { term: 'AQU', definition: 'جامعة القدس – فلسطين' }
+      ],
+      abstractAr: 'تهدف هذه الدراسة إلى بحث أثر نماذج اللغة الكبيرة.\nوأظهرت النتائج تحسناً ملحوظاً في جودة البحث.',
+      keywordsAr: 'الذكاء الاصطناعي، البحث العلمي، جامعة القدس',
+      abstractEn: 'This study investigates the impact of large language models.\nFindings indicate significant quality improvements.',
+      keywordsEn: 'AI, Scientific Research, Al-Quds University',
+      referees: [
+        { name: 'أ.د. خليل عودة', specialty: 'مناهج وتدريس', workplace: 'جامعة القدس' }
+      ],
+      studyProblem: 'تتمثل مشكلة الدراسة في ضعف توظيف أدوات التنسيق الذكية.',
+      studyMethodology: 'اعتمدت الدراسة المنهج الوصفي التحليلي.',
+      referencesText: 'القرآن الكريم.\nالخطيب، خالد. (2024). الذكاء الاصطناعي في التعليم. القدس: دار النشر.',
+      appendix1Title: 'استبانة قياس الرضا بصورتها النهائية',
+      optionalArabicIndexes: ['idx_quran']
+    };
+
+    const outAb = await fillThesisTemplate(arTpl, form, faculties, texts);
+    const zip = await loadAndValidateDocx(outAb);
+
+    // 1. Custom XML updated for live Word sync
+    const customXml = await zip.file('customXml/item1.xml')!.async('string');
+    expect(customXml).toContain('مريم خليل إبراهيم المقدسية');
+    expect(customXml).toContain('اسم الطالبة');
+    expect(customXml).toContain('أ.د. سامر النتشة');
+    expect(customXml).toContain('أقر أنا الموقعة أدناه معدّة الرسالة');
+
+    // 2. Visible text double-written across ALL sections & dynamic tables
+    const docXml = await zip.file('word/document.xml')!.async('string');
+    const doc = parseXml(docXml);
+    const fullText = getByLocalName(doc, 'p').map(paragraphText).join('\n');
+    const occurrences = fullText.split('مريم خليل إبراهيم المقدسية').length - 1;
+    expect(occurrences).toBeGreaterThanOrEqual(4);
+    expect(fullText).toContain('إلى والديّ الكريمين وعائلتي الغالية.');
+    expect(fullText).toContain('أتقدم بجزيل الشكر لأستاذي المشرف وجامعة القدس.');
+    expect(fullText).toContain('النماذج اللغوية الكبيرة القائمة على المحولات');
+    expect(fullText).toContain('تهدف هذه الدراسة إلى بحث أثر نماذج اللغة الكبيرة.');
+    expect(fullText).toContain('وأظهرت النتائج تحسناً ملحوظاً في جودة البحث.');
+    expect(fullText).toContain('الذكاء الاصطناعي، البحث العلمي، جامعة القدس');
+    expect(fullText).toContain('AI, Scientific Research, Al-Quds University');
+    expect(fullText).toContain('أ.د. خليل عودة');
+    expect(fullText).toContain('تتمثل مشكلة الدراسة في ضعف توظيف أدوات التنسيق الذكية.');
+    expect(fullText).toContain('اعتمدت الدراسة المنهج الوصفي التحليلي.');
+    expect(fullText).toContain('القرآن الكريم.');
+    expect(fullText).toContain('استبانة قياس الرضا بصورتها النهائية');
+    expect(fullText).toContain('فهرس الآيات القرآنية');
+
+    // 3. Arabic TOC is at the end (after Chapters & References)
+    const refIdx = Math.max(fullText.indexOf('المراجع'), fullText.indexOf('قائمة المصادر والمراجع'));
+    expect(fullText.indexOf('فهرس المحتويات')).toBeGreaterThan(refIdx);
+
+    // 4. T-07: Zero errors when checking a filled Official Arabic Template!
+    const report = await checkThesisDocx(outAb, 'Filled_AQU_Arabic_Merged.docx', rules);
+    expect(report.thesisLanguage).toBe('ar');
+    expect(report.counts.errors).toBe(0);
+  });
+
+  it('T-02, T-03 & T-13 (EN): fills English self-filling template with TOC at start, no duplicate Arabic abstract, and 0 errors', async () => {
+    const enTpl = readTemplateArrayBuffer('aqu_masters_en.docx');
+    const form: ThesisFormValues = {
+      ...DEFAULT_FORM_VALUES,
+      thesisLanguage: 'en',
+      studentNameAr: 'طارق زياد منصور الحسيني',
+      studentNameEn: 'Tariq Ziad Mansour Al-Husseini',
+      studentId: '2243301',
+      facultyId: 'public-health',
+      programId: 'mph-epi',
+      degreeEn: 'MPH',
+      titleAr: 'التحليل الوبائي للأمراض المزمنة في محافظة القدس',
+      titleEn: 'Epidemiological Analysis of Chronic Diseases in Jerusalem Governorate',
+      supervisorNameAr: 'ليلى حسن البديري',
+      supervisorNameEn: 'Layla Hasan Al-Budairi',
+      chairName: 'Dr. Nabil Qudsi',
+      internalExaminerName: 'Dr. Rania Darwish',
+      externalExaminerName: 'Dr. Omar Khatib',
+      defenseDate: '12 / 07 / 2026'
+    };
+
+    const outAb = await fillThesisTemplate(enTpl, form, faculties, texts);
+    const zip = await loadAndValidateDocx(outAb);
+    const docXml = await zip.file('word/document.xml')!.async('string');
+    const fullText = getByLocalName(parseXml(docXml), 'p').map(paragraphText).join('\n');
+
+    // TOC appears BEFORE Introduction (Chapter 1) in English theses
+    expect(fullText.indexOf('Table of Contents')).toBeLessThan(fullText.indexOf('Introduction'));
+    // Arabic Abstract appears only once (before Chapter 1, no duplicate after Appendices)
+    expect(fullText.lastIndexOf('الملخص')).toBeLessThan(fullText.indexOf('Introduction'));
+
+    const report = await checkThesisDocx(outAb, 'Filled_EN.docx', rules);
+    expect(report.thesisLanguage).toBe('en');
+    expect(report.counts.errors).toBe(0);
+  });
+
+  it('T-08, T-10 & T-11: detects seeded defects, applies Safe Auto-Fix with 100% SHA-256 text immutability, and never alters Hindi digits', async () => {
+    // Build a synthetic defective Arabic .docx with Letter paper, wrong margins, Calibri 11pt, 1.5 spacing, indent, red text, OMML math, Hindi digits, bulleted abstract, and Dr. in references
+    const zip = await JSZip.loadAsync(readTemplateArrayBuffer('AQU_Arabic_Merged.docx'));
+    const defectiveDocXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
+  <w:body>
+    <w:p><w:pPr><w:pStyle w:val="AQUFrontHeading"/></w:pPr><w:r><w:t>الملخص</w:t></w:r></w:p>
+    <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>نقطة مختصرة في الملخص بدون كلمات مفتاحية.</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr><w:t>الفصل الأول: المقدمة</w:t></w:r></w:p>
+    <w:p>
+      <w:pPr><w:spacing w:line="360" w:lineRule="auto"/><w:ind w:firstLine="720"/></w:pPr>
+      <w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:color w:val="FF0000"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr><w:t>فقرة عربية بخط كاليبري وحجم 11 ولون أحمر وبها رقم هندي ١٤٤٧ وتباعد مخالف.</w:t></w:r>
+      <m:oMath><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>x+y=z</m:t></m:r></m:oMath>
+    </w:p>
+    <w:tbl>
+      <w:tblPr><w:tblW w:w="5000" w:type="dxa"/><w:jc w:val="left"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="000000"/></w:tblBorders></w:tblPr>
+      <w:tr><w:tc><w:p><w:r><w:t>بيانات</w:t></w:r></w:p></w:tc></w:tr>
+    </w:tbl>
+    <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>المراجع</w:t></w:r></w:p>
+    <w:p><w:r><w:t>د. أحمد الخطيب (2023). مرجع يحتوي على لقب علمي ممنوع.</w:t></w:r></w:p>
+    <w:sectPr>
+      <w:pgSz w:w="12240" w:h="15840"/>
+      <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+    zip.file('word/document.xml', defectiveDocXml);
+    const badBuf = await zip.generateAsync({ type: 'arraybuffer' });
+
+    const beforeReport = await checkThesisDocx(badBuf, 'Defective.docx', rules, 'ar');
+    const errIds = beforeReport.findings.filter((f) => f.severity === 'error' || f.severity === 'warning').map((f) => f.id);
+
+    expect(errIds).toContain('R01-paper-size');
+    expect(errIds).toContain('R02-margins');
+    expect(errIds).toContain('R03-fonts');
+    expect(errIds).toContain('R04-body-size');
+    expect(errIds).toContain('R10-line-spacing');
+    expect(errIds).toContain('R12-first-line-indent');
+    expect(errIds).toContain('R14-black-text');
+    expect(errIds).toContain('R16-table-center');
+    expect(errIds).toContain('R21-chapter-start');
+    expect(errIds).toContain('R26-western-digits');
+    expect(errIds).toContain('R28-abstract-wc-ar');
+    expect(errIds).toContain('R29-abstract-bullets-ar');
+    expect(errIds).toContain('R32-ref-titles');
+
+    // Run Safe Auto-Fix
+    const fixRes = await applySafeAutoFix(badBuf, 'Defective.docx', rules, {
+      thesisLanguage: 'ar',
+      paperMargins: true,
+      fontsSizes: true,
+      spacingIndent: true,
+      blackText: true,
+      centerMedia: true,
+      chapterBreaks: true
+    });
+
+    expect(fixRes.integrityVerified).toBe(true);
+    expect(fixRes.sha256Before).toBe(fixRes.sha256After);
+
+    const fixedAb = fixRes.outputBytes;
+    const fixedZip = await loadAndValidateDocx(fixedAb);
+    const fpCheck = await computeDocxTextFingerprint(fixedZip);
+    expect(fpCheck.sha256).toBe(fixRes.sha256Before);
+
+    // T-11: Hindi numeral ١٤٤٧ and Cambria Math equation untouched!
+    const fixedXml = await fixedZip.file('word/document.xml')!.async('string');
+    expect(fixedXml).toContain('١٤٤٧');
+    expect(fixedXml).toContain('Cambria Math');
+
+    // Re-check fixed document: all 6 auto-fixable categories now pass!
+    const afterReport = await checkThesisDocx(fixedAb, fixRes.suggestedFileName, rules, 'ar');
+    const afterAutoFixRemaining = afterReport.findings.filter(
+      (f) => (f.severity === 'error' || f.severity === 'warning') && Boolean(f.autoFixCategory)
+    );
+    expect(afterAutoFixRemaining).toHaveLength(0);
+  });
+
+  it('T-15 & T-16: validates staff JSON schemas and gracefully rejects legacy .doc / invalid files', async () => {
+    // Broken rules schema caught cleanly
+    const invalidRules = { ...rules, maxBodyPages: -10 };
+    expect(RulesConfigSchema.safeParse(invalidRules).success).toBe(false);
+
+    // Legacy OLE2 .doc magic bytes D0 CF 11 E0
+    const fakeDoc = new Uint8Array(128);
+    fakeDoc.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+    await expect(loadAndValidateDocx(fakeDoc.buffer, 'old_thesis.doc')).rejects.toThrow(
+      'LEGACY_DOC_FORMAT'
+    );
+
+    // Non-zip random bytes
+    const fakePdf = new TextEncoder().encode('%PDF-1.7 fake document content padding to exceed 64 bytes minimum check length...');
+    await expect(loadAndValidateDocx(fakePdf.buffer, 'wrong.docx')).rejects.toThrow(
+      'NOT_A_VALID_DOCX_ZIP'
+    );
+  });
+
+  it('T-17: serverless GitHub config auto-sync validates via Zod, caches for offline launches, and rejects malformed remote edits', async () => {
+    clearCachedGithubConfig();
+
+    const fileUpdateSource = UpdateSourceConfigSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/update-source.json'), 'utf-8'))
+    );
+    expect(fileUpdateSource.branch).toBe('main');
+
+    // Placeholder owner skips network calls cleanly
+    const placeholderSource = {
+      enabled: true,
+      githubOwner: 'YOUR_GITHUB_USERNAME',
+      githubRepo: 'aqu-thesis-toolkit',
+      branch: 'main'
+    };
+    expect(isConfiguredGithubRepo(placeholderSource)).toBe(false);
+    const skipped = await syncRemoteConfigFromGithub({ sourceOverride: placeholderSource });
+    expect(skipped.status).toBe('skipped');
+
+    // Reject path-traversal / unsafe repo slugs
+    expect(
+      isConfiguredGithubRepo({
+        enabled: true,
+        githubOwner: '../evil',
+        githubRepo: 'aqu-thesis-toolkit',
+        branch: 'main'
+      })
+    ).toBe(false);
+
+    // Valid GitHub remote sync via read-only GET
+    const calledMethods: string[] = [];
+    const updatedRules = { ...rules, guideVersion: '2025.2-GitHubSync' };
+    const mockValidFetch: typeof fetch = async (input, init) => {
+      calledMethods.push(init?.method ?? 'GET');
+      const url = String(input);
+      const bodyObj = url.includes('rules.json')
+        ? updatedRules
+        : url.includes('faculties.json')
+        ? faculties
+        : texts;
+      return new Response(JSON.stringify(bodyObj), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    };
+
+    const synced = await syncRemoteConfigFromGithub({
+      sourceOverride: {
+        enabled: true,
+        githubOwner: 'alquds-edu',
+        githubRepo: 'aqu-thesis-toolkit',
+        branch: 'main'
+      },
+      fetchImpl: mockValidFetch
+    });
+
+    expect(synced.status).toBe('synced');
+    expect(calledMethods).toEqual(['GET', 'GET', 'GET']);
+    if (synced.status === 'synced') {
+      expect(synced.rules.guideVersion).toBe('2025.2-GitHubSync');
+    }
+
+    // Offline cache retains synced config
+    const cached = loadCachedGithubConfig();
+    expect(cached).not.toBeNull();
+    expect(cached?.rules.guideVersion).toBe('2025.2-GitHubSync');
+    expect(cached?.repoSlug).toBe('alquds-edu/aqu-thesis-toolkit');
+
+    // Malformed remote JSON edit is rejected by Zod without corrupting cached offline config
+    const mockCorruptFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ guideVersion: '' }), { status: 200 });
+
+    const failed = await syncRemoteConfigFromGithub({
+      sourceOverride: {
+        enabled: true,
+        githubOwner: 'alquds-edu',
+        githubRepo: 'aqu-thesis-toolkit',
+        branch: 'main'
+      },
+      fetchImpl: mockCorruptFetch
+    });
+
+    expect(failed.status).toBe('failed');
+    expect(loadCachedGithubConfig()?.rules.guideVersion).toBe('2025.2-GitHubSync');
+    clearCachedGithubConfig();
+  });
+});
