@@ -3,7 +3,6 @@ import {
   cmToTwips,
   computeDocxTextFingerprint,
   containsArabic,
-  containsLatin,
   ensureFirstChild,
   ensurePPrChild,
   ensureRPrChild,
@@ -16,8 +15,10 @@ import {
   paragraphText,
   parseXml,
   serializeXml,
-  setAttrW
+  setAttrW,
+  W_NS
 } from './xmlUtils';
+import { StyleResolver } from './styleResolver';
 
 export interface SafeAutoFixOptions {
   thesisLanguage: 'ar' | 'en';
@@ -50,14 +51,61 @@ function isTableDescendant(el: Element): boolean {
   return false;
 }
 
-function isInsideHyperlink(el: Element): boolean {
-  let cur: Node | null = el.parentNode;
-  while (cur && cur.nodeType === 1) {
-    const ln = (cur as Element).localName || (cur as Element).tagName.replace(/^.*:/, '');
-    if (ln === 'hyperlink') return true;
-    cur = cur.parentNode;
-  }
-  return false;
+const PROTECTED_FONT_RE = /symbol|wingdings|webdings|math|courier|consolas|mono|menlo|lucida console/i;
+const THEME_FONT_ATTRS = ['asciiTheme', 'hAnsiTheme', 'cstheme', 'eastAsiaTheme'];
+const THEME_COLOR_ATTRS = ['themeColor', 'themeShade', 'themeTint'];
+
+function removeAttrW(el: Element, local: string): void {
+  if (el.hasAttribute(`w:${local}`)) el.removeAttribute(`w:${local}`);
+  else el.removeAttributeNS(W_NS, local);
+}
+
+/** True when an rFonts element names a font that must never be replaced (math, symbols, code). */
+function isProtectedFonts(rf: Element): boolean {
+  const names = ['ascii', 'hAnsi', 'cs'].map((a) => getAttrW(rf, a) || '').join(' ');
+  return PROTECTED_FONT_RE.test(names);
+}
+
+/**
+ * Sets the official fonts and removes theme font attributes, which Word otherwise
+ * prefers over the explicit names (so the change would silently have no effect).
+ */
+function setOfficialFonts(rf: Element): void {
+  for (const a of THEME_FONT_ATTRS) removeAttrW(rf, a);
+  setAttrW(rf, 'ascii', 'Times New Roman');
+  setAttrW(rf, 'hAnsi', 'Times New Roman');
+  setAttrW(rf, 'cs', 'Simplified Arabic');
+}
+
+function setBlack(colorEl: Element): boolean {
+  const val = (getAttrW(colorEl, 'val') || 'auto').toLowerCase();
+  const hasTheme = THEME_COLOR_ATTRS.some((a) => getAttrW(colorEl, a) !== null);
+  if (!hasTheme && (val === 'auto' || val === '000000')) return false;
+  for (const a of THEME_COLOR_ATTRS) removeAttrW(colorEl, a);
+  setAttrW(colorEl, 'val', '000000');
+  return true;
+}
+
+/** Ensures a style has a pPr/rPr child in schema order (pPr before rPr, both before table props). */
+function ensureStyleChild(styleEl: Element, local: 'pPr' | 'rPr'): Element {
+  const existing = getDirectChild(styleEl, local);
+  if (existing) return existing;
+  const el = styleEl.ownerDocument!.createElementNS(W_NS, `w:${local}`);
+  const before =
+    (local === 'pPr' ? getDirectChild(styleEl, 'rPr') : null) ||
+    getDirectChild(styleEl, 'tblPr') ||
+    getDirectChild(styleEl, 'trPr') ||
+    getDirectChild(styleEl, 'tcPr') ||
+    getDirectChild(styleEl, 'tblStylePr');
+  if (before) styleEl.insertBefore(el, before);
+  else styleEl.appendChild(el);
+  return el;
+}
+
+function paragraphIsArabic(text: string): boolean {
+  const ar = (text.match(/[\u0600-\u06FF]/g) || []).length;
+  const la = (text.match(/[A-Za-z]/g) || []).length;
+  return ar >= la;
 }
 
 /**
@@ -75,6 +123,8 @@ export async function applySafeAutoFix(
 ): Promise<SafeAutoFixResult> {
   const zip = await loadAndValidateDocx(buffer, originalFileName);
   const beforeFp = await computeDocxTextFingerprint(zip);
+  // Resolve styles from the ORIGINAL file (localized style ids, heading levels, Normal style)
+  const resolver = await StyleResolver.fromZip(zip);
 
   const isAr = opts.thesisLanguage === 'ar';
   const langRules = isAr ? rules.arabic : rules.english;
@@ -113,16 +163,17 @@ export async function applySafeAutoFix(
     }
     if (fixedSections > 0) {
       changesAr.push(
-        `ضبط حجم الورق A4 والهوامش الرسمية (يمين ${langRules.marginsCm.right} سم، يسار ${langRules.marginsCm.left} سم، أعلى/أسفل 2.5 سم) في ${fixedSections} مقطع.`
+        `ضبط حجم الورق A4 والهوامش الرسمية (يمين ${langRules.marginsCm.right} سم، يسار ${langRules.marginsCm.left} سم، أعلى ${langRules.marginsCm.top} سم، أسفل ${langRules.marginsCm.bottom} سم) في ${fixedSections} مقطع.`
       );
       changesEn.push(
-        `Set A4 paper size and official margins (Right ${langRules.marginsCm.right} cm, Left ${langRules.marginsCm.left} cm, Top/Bottom 2.5 cm) across ${fixedSections} section(s).`
+        `Set A4 paper size and official margins (Right ${langRules.marginsCm.right} cm, Left ${langRules.marginsCm.left} cm, Top ${langRules.marginsCm.top} cm, Bottom ${langRules.marginsCm.bottom} cm) across ${fixedSections} section(s).`
       );
     }
   }
 
-  // 2. Update styles.xml base defaults if fontsSizes or spacingIndent enabled
-  if ((opts.fontsSizes || opts.spacingIndent) && zip.file('word/styles.xml')) {
+  // 2. Update styles.xml: docDefaults, Normal, headings (by built-in name), and style colors
+  let styleColorFixes = 0;
+  if ((opts.fontsSizes || opts.spacingIndent || opts.blackText) && zip.file('word/styles.xml')) {
     const stylesDoc = parseXml(await zip.file('word/styles.xml')!.async('string'));
     const bodyHalfPt = String(Math.round(langRules.sizesPt.body * 2));
     const h1HalfPt = String(Math.round(langRules.sizesPt.chapterHeading * 2));
@@ -131,29 +182,41 @@ export async function applySafeAutoFix(
 
     if (opts.fontsSizes) {
       for (const rf of getByLocalName(stylesDoc, 'rFonts')) {
-        const ascii = (getAttrW(rf, 'ascii') || '').toLowerCase();
-        if (ascii.includes('symbol') || ascii.includes('wingdings') || ascii.includes('math')) continue;
-        setAttrW(rf, 'ascii', 'Times New Roman');
-        setAttrW(rf, 'hAnsi', 'Times New Roman');
-        setAttrW(rf, 'cs', 'Simplified Arabic');
+        if (isProtectedFonts(rf)) continue;
+        setOfficialFonts(rf);
+      }
+      // docDefaults: make sure runs that inherit nothing still get the official fonts
+      const rPrDefault = getByLocalName(stylesDoc, 'rPrDefault')[0];
+      const defRPr = rPrDefault ? getDirectChild(rPrDefault, 'rPr') : null;
+      if (defRPr) {
+        const rf = ensureRPrChild(defRPr, 'rFonts');
+        if (!isProtectedFonts(rf)) setOfficialFonts(rf);
       }
     }
 
     for (const styleEl of getByLocalName(stylesDoc, 'style')) {
       const stId = getAttrW(styleEl, 'styleId') || '';
-      const rPr = getDirectChild(styleEl, 'rPr');
-      const pPr = getDirectChild(styleEl, 'pPr');
+      const stType = getAttrW(styleEl, 'type') || 'paragraph';
+      const isNormalStyle = stType === 'paragraph' && getAttrW(styleEl, 'default') === '1';
+      const level = stType === 'paragraph' ? resolver.headingLevelOfStyle(stId) : null;
+      const isFrontStyle = stId === 'AQUFrontHeading' || stId === 'Front' || stId === 'ListTitle';
+      const styleName = resolver.styleName(stId);
+      const isCodeStyle = /code|html|macro|plain text/.test(styleName);
 
-      if (opts.fontsSizes && rPr) {
-        if (stId === 'Normal') {
+      if (opts.fontsSizes && !isCodeStyle) {
+        if (isNormalStyle) {
+          const rPr = ensureStyleChild(styleEl, 'rPr');
+          setOfficialFonts(ensureRPrChild(rPr, 'rFonts'));
           setAttrW(ensureRPrChild(rPr, 'sz'), 'val', bodyHalfPt);
           setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', bodyHalfPt);
-        } else if (/^Heading1$/i.test(stId) || stId === 'AQUFrontHeading' || stId === 'Front' || stId === 'ListTitle') {
+        } else if (level === 1 || isFrontStyle) {
+          const rPr = ensureStyleChild(styleEl, 'rPr');
           setAttrW(ensureRPrChild(rPr, 'sz'), 'val', h1HalfPt);
           setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', h1HalfPt);
           ensureRPrChild(rPr, 'b');
           ensureRPrChild(rPr, 'bCs');
-        } else if (/^Heading[23]$/i.test(stId)) {
+        } else if (level === 2 || level === 3) {
+          const rPr = ensureStyleChild(styleEl, 'rPr');
           setAttrW(ensureRPrChild(rPr, 'sz'), 'val', h2HalfPt);
           setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', h2HalfPt);
           ensureRPrChild(rPr, 'b');
@@ -161,11 +224,21 @@ export async function applySafeAutoFix(
         }
       }
 
-      if (opts.spacingIndent && pPr && stId === 'Normal') {
+      // Word's built-in headings, hyperlinks and titles are blue by default; the guide requires black text.
+      if (opts.blackText && (stType === 'paragraph' || stType === 'character')) {
+        const rPr = getDirectChild(styleEl, 'rPr');
+        const colorEl = rPr ? getDirectChild(rPr, 'color') : null;
+        if (colorEl && setBlack(colorEl)) styleColorFixes += 1;
+      }
+
+      if (opts.spacingIndent && isNormalStyle) {
+        const pPr = ensureStyleChild(styleEl, 'pPr');
         const sp = ensurePPrChild(pPr, 'spacing');
         setAttrW(sp, 'line', bodyLineTw);
         setAttrW(sp, 'lineRule', 'auto');
         const ind = ensurePPrChild(pPr, 'ind');
+        removeAttrW(ind, 'hanging');
+        removeAttrW(ind, 'firstLineChars');
         setAttrW(ind, 'firstLine', '0');
       }
     }
@@ -184,15 +257,16 @@ export async function applySafeAutoFix(
   let pastFirstHeading = false;
 
   for (const p of paragraphs) {
+    const rp = resolver.paragraph(p); // resolved before any change to this paragraph
     const txt = paragraphText(p).trim();
     const hasDrawing = getByLocalName(p, 'drawing').length > 0;
     const inTable = isTableDescendant(p);
     const pPr = getDirectChild(p, 'pPr');
-    const styleId = getAttrW(pPr ? getDirectChild(pPr, 'pStyle') : null, 'val') || 'Normal';
-    const jcVal = getAttrW(pPr ? getDirectChild(pPr, 'jc') : null, 'val') || '';
+    const styleId = rp.styleId;
+    const jcVal = rp.jc || '';
 
-    const isHeading1 = /^Heading1$/i.test(styleId) || /^(الفصل\s+|Chapter\s+)/i.test(txt);
-    const isHeading2Plus = /^Heading[2-6]$/i.test(styleId);
+    const isHeading1 = rp.headingLevel === 1 || /^(الفصل\s+|Chapter\s+)/i.test(txt);
+    const isHeading2Plus = rp.headingLevel !== null && rp.headingLevel >= 2;
     const isFrontHeading =
       styleId === 'AQUFrontHeading' ||
       styleId === 'Front' ||
@@ -215,8 +289,10 @@ export async function applySafeAutoFix(
       }
     }
 
-    // Fix Heading 1 pageBreakBefore, alignment & 7-line top space
-    if (opts.chapterBreaks && /^Heading1$/i.test(styleId) && !inTable) {
+    // Fix Heading 1 page break, start alignment & 7-line top space.
+    // Arabic: RTL + justified ("both"), which always sits at the start (right) edge of a heading line,
+    // avoiding Word's ambiguous left/right meaning inside RTL paragraphs.
+    if (opts.chapterBreaks && rp.headingLevel === 1 && !inTable) {
       const ensuredPPr = ensureFirstChild(p, 'pPr');
       ensurePPrChild(ensuredPPr, 'pageBreakBefore');
       if (isAr) ensurePPrChild(ensuredPPr, 'bidi');
@@ -225,19 +301,20 @@ export async function applySafeAutoFix(
       setAttrW(sp, 'line', '240');
       setAttrW(sp, 'lineRule', 'auto');
       const jc = ensurePPrChild(ensuredPPr, 'jc');
-      setAttrW(jc, 'val', isAr ? 'right' : 'left');
+      setAttrW(jc, 'val', isAr ? 'both' : 'left');
       chapterFixedParas += 1;
     }
 
+    const isBodyStyle = rp.isNormal || rp.styleName === 'body text' || rp.styleName === 'normal (web)';
     const isBodyProse =
       pastFirstHeading &&
       !inTable &&
-      styleId === 'Normal' &&
+      isBodyStyle &&
       !isHeading1 &&
       !isHeading2Plus &&
       !isFrontHeading &&
       jcVal !== 'center' &&
-      !(pPr && getDirectChild(pPr, 'numPr'));
+      !rp.hasNumPr;
 
     if (opts.spacingIndent && isBodyProse && txt) {
       const ensuredPPr = ensureFirstChild(p, 'pPr');
@@ -249,12 +326,19 @@ export async function applySafeAutoFix(
       setAttrW(sp, 'line', String(targetLine));
       setAttrW(sp, 'lineRule', 'auto');
 
-      const ind = ensurePPrChild(ensuredPPr, 'ind');
-      if (getAttrW(ind, 'firstLine') && getAttrW(ind, 'firstLine') !== '0') {
+      if ((rp.firstLine ?? 0) !== 0 || (pPr && getDirectChild(pPr, 'ind'))) {
+        const ind = ensurePPrChild(ensuredPPr, 'ind');
+        removeAttrW(ind, 'hanging');
+        removeAttrW(ind, 'firstLineChars');
         setAttrW(ind, 'firstLine', '0');
       }
       spacingFixedParas += 1;
     }
+
+    // Body size follows the paragraph's dominant script (same rule as the checker)
+    const bodyHalf = String(
+      Math.round((paragraphIsArabic(txt) ? rules.arabic.sizesPt.body : rules.english.sizesPt.body) * 2)
+    );
 
     // Run-level fixes
     const runs = getByLocalName(p, 'r');
@@ -268,41 +352,37 @@ export async function applySafeAutoFix(
       if (!rTxt) continue;
 
       if (opts.fontsSizes) {
-        const rPr = ensureFirstChild(r, 'rPr');
-        const rf = ensureRPrChild(rPr, 'rFonts');
-        setAttrW(rf, 'ascii', 'Times New Roman');
-        setAttrW(rf, 'hAnsi', 'Times New Roman');
-        setAttrW(rf, 'cs', 'Simplified Arabic');
-        fontFixedRuns += 1;
+        const eff = resolver.run(r, p);
+        const isCodeRun = PROTECTED_FONT_RE.test(`${eff.ascii} ${eff.hAnsi}`);
+        if (!isCodeRun) {
+          const rPr = ensureFirstChild(r, 'rPr');
+          setOfficialFonts(ensureRPrChild(rPr, 'rFonts'));
+          fontFixedRuns += 1;
 
-        if (isBodyProse) {
-          const arHalf = String(Math.round(rules.arabic.sizesPt.body * 2));
-          const enHalf = String(Math.round(rules.english.sizesPt.body * 2));
-          const targetHalf = containsArabic(rTxt) ? arHalf : isAr && !containsLatin(rTxt) ? arHalf : enHalf;
-          setAttrW(ensureRPrChild(rPr, 'sz'), 'val', isAr && containsArabic(rTxt) ? arHalf : enHalf);
-          setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', arHalf);
-          if (targetHalf) sizeFixedRuns += 1;
-        } else if (/^Heading1$/i.test(styleId)) {
-          const h1Half = String(Math.round(langRules.sizesPt.chapterHeading * 2));
-          setAttrW(ensureRPrChild(rPr, 'sz'), 'val', h1Half);
-          setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', h1Half);
-          ensureRPrChild(rPr, 'b');
-          ensureRPrChild(rPr, 'bCs');
-        } else if (isHeading2Plus) {
-          const h2Half = String(Math.round(langRules.sizesPt.subheading * 2));
-          setAttrW(ensureRPrChild(rPr, 'sz'), 'val', h2Half);
-          setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', h2Half);
-          ensureRPrChild(rPr, 'b');
-          ensureRPrChild(rPr, 'bCs');
+          if (isBodyProse) {
+            setAttrW(ensureRPrChild(rPr, 'sz'), 'val', bodyHalf);
+            setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', bodyHalf);
+            sizeFixedRuns += 1;
+          } else if (rp.headingLevel === 1) {
+            const h1Half = String(Math.round(langRules.sizesPt.chapterHeading * 2));
+            setAttrW(ensureRPrChild(rPr, 'sz'), 'val', h1Half);
+            setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', h1Half);
+            ensureRPrChild(rPr, 'b');
+            ensureRPrChild(rPr, 'bCs');
+          } else if (isHeading2Plus) {
+            const h2Half = String(Math.round(langRules.sizesPt.subheading * 2));
+            setAttrW(ensureRPrChild(rPr, 'sz'), 'val', h2Half);
+            setAttrW(ensureRPrChild(rPr, 'szCs'), 'val', h2Half);
+            ensureRPrChild(rPr, 'b');
+            ensureRPrChild(rPr, 'bCs');
+          }
         }
       }
 
-      if (opts.blackText && !isInsideHyperlink(r)) {
+      if (opts.blackText) {
         const rPr = getDirectChild(r, 'rPr');
         const colorEl = rPr ? getDirectChild(rPr, 'color') : null;
-        const val = (getAttrW(colorEl, 'val') || 'auto').toLowerCase();
-        if (colorEl && val !== 'auto' && val !== '000000') {
-          setAttrW(colorEl, 'val', '000000');
+        if (colorEl && setBlack(colorEl)) {
           colorFixedRuns += 1;
         }
       }
@@ -355,9 +435,13 @@ export async function applySafeAutoFix(
       `Adjusted line spacing (${langRules.lineSpacing.body}) and removed first-line indent on ${spacingFixedParas} paragraph(s).`
     );
   }
-  if (opts.blackText && colorFixedRuns > 0) {
-    changesAr.push(`تحويل ${colorFixedRuns} نص ملون في المتن إلى اللون الأسود الرسمي.`);
-    changesEn.push(`Converted ${colorFixedRuns} colored text run(s) to official black (#000000).`);
+  if (opts.blackText && (colorFixedRuns > 0 || styleColorFixes > 0)) {
+    changesAr.push(
+      `تحويل ${colorFixedRuns} نص ملون و${styleColorFixes} نمط ملوّن (مثل العناوين الزرقاء) إلى اللون الأسود الرسمي.`
+    );
+    changesEn.push(
+      `Converted ${colorFixedRuns} colored text run(s) and ${styleColorFixes} colored style(s) (e.g. blue headings) to black.`
+    );
   }
   if (opts.chapterBreaks && chapterFixedParas > 0) {
     changesAr.push(`ضبط بداية ومحاذاة والمسافة العلوية لـ ${chapterFixedParas} عنوان فصل رئيسي (Heading 1).`);

@@ -165,7 +165,7 @@ export const translations = {
     updateErrorLabel: 'تعذّر إكمال التحديث التلقائي. يمكنك المحاولة لاحقاً أو المتابعة بشكل طبيعي.',
     staffGithubGuideTitle: 'التحديث التلقائي عبر GitHub (بدون خادم)',
     staffGithubGuideDesc:
-      'لنشر تحديثات الكليات أو القواعد لجميع الطلبة فوراً دون إصدار ملف .exe جديد: حمّل ملف JSON المحدّث من الزر أعلاه واستبدله داخل مجلد public/config/ في مستودع GitHub.'
+      'لنشر تحديثات الكليات أو القواعد لجميع الطلبة دون إصدار نسخة جديدة: حمّل ملف JSON المحدّث من الزر أعلاه وأرسله إلى مسؤول الأداة ليوقّعه رقمياً (npm run config:sign) ويرفعه إلى GitHub. البرنامج يرفض أي ملف غير موقّع حمايةً للنصوص الرسمية.'
   },
   en: {
     appTitle: "Master's Thesis Formatting Toolkit",
@@ -331,6 +331,6 @@ export const translations = {
     updateErrorLabel: 'Automatic update could not finish. You can retry later or continue normally.',
     staffGithubGuideTitle: 'Serverless Auto-Update via GitHub',
     staffGithubGuideDesc:
-      'To push updated faculties or formatting rules live to every student .exe without rebuilding code: export the validated JSON above and replace it inside public/config/ on GitHub.'
+      'To publish updated faculties or rules to every installed copy without a new release: export the validated JSON above and send it to the toolkit administrator, who signs it (npm run config:sign) and pushes it to GitHub. Installed apps reject unsigned files to protect the official texts.'
   }
 } as const;

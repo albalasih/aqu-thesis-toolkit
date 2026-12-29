@@ -82,12 +82,67 @@ function mockConfigFetch(fileTexts: Record<string, string>, calledMethods?: stri
   };
 }
 
+// ---- Realistic Word-style documents (formatting inherited from styles, theme fonts, localized ids) ----
+const W_DECL = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const THEME_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements>
+<a:fontScheme name="Office">
+<a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/><a:font script="Arab" typeface="Times New Roman"/></a:majorFont>
+<a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/><a:font script="Arab" typeface="Arial"/></a:minorFont>
+</a:fontScheme></a:themeElements></a:theme>`;
+
+interface StyleSpec {
+  normalId: string;
+  h1Id: string;
+  defaultsXml: string;
+  normalRPr: string;
+  normalPPr: string;
+  h1RPr: string;
+}
+
+function wordStyles(spec: StyleSpec): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W_DECL}>
+<w:docDefaults><w:rPrDefault><w:rPr>${spec.defaultsXml}</w:rPr></w:rPrDefault>
+<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="${spec.normalId}"><w:name w:val="Normal"/><w:qFormat/>
+<w:pPr>${spec.normalPPr}</w:pPr><w:rPr>${spec.normalRPr}</w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="${spec.h1Id}"><w:name w:val="heading 1"/><w:basedOn w:val="${spec.normalId}"/><w:next w:val="${spec.normalId}"/>
+<w:pPr><w:keepNext/><w:pageBreakBefore/><w:outlineLvl w:val="0"/></w:pPr><w:rPr>${spec.h1RPr}</w:rPr></w:style>
+</w:styles>`;
+}
+
+function wordBody(h1Id: string): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W_DECL}><w:body>
+<w:p><w:pPr><w:pStyle w:val="${h1Id}"/><w:bidi/></w:pPr><w:r><w:t>الفصل الأول: الإطار العام للدراسة</w:t></w:r></w:p>
+<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:t>تتناول هذه الدراسة موضوعاً مهماً في التعليم العالي وتعتمد على نمط المتن الافتراضي دون أي تنسيق مباشر.</w:t></w:r></w:p>
+<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:t>وتستخدم الدراسة مصطلح </w:t></w:r><w:r><w:t>Machine Learning</w:t></w:r><w:r><w:t> داخل فقرة عربية.</w:t></w:r></w:p>
+<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1701" w:bottom="1417" w:left="1417" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr>
+</w:body></w:document>`;
+}
+
+async function buildWordDoc(spec: StyleSpec): Promise<ArrayBuffer> {
+  const zip = await JSZip.loadAsync(readTemplateArrayBuffer('AQU_Arabic_Merged.docx'));
+  zip.file('word/document.xml', wordBody(spec.h1Id));
+  zip.file('word/styles.xml', wordStyles(spec));
+  zip.file('word/theme/theme1.xml', THEME_XML);
+  return zip.generateAsync({ type: 'arraybuffer' });
+}
+
+const FORMAT_RULE_IDS = ['R03-fonts', 'R04-body-size', 'R05-heading-format', 'R10-line-spacing', 'R14-black-text', 'R21-chapter-start'];
+async function failingFormatRules(buf: ArrayBuffer): Promise<string[]> {
+  const report = await checkThesisDocx(buf, 'word.docx', rules, 'ar');
+  return report.findings
+    .filter((f) => FORMAT_RULE_IDS.includes(f.id) && (f.severity === 'error' || f.severity === 'warning'))
+    .map((f) => f.id)
+    .sort();
+}
+
 function readTemplateArrayBuffer(fileName: string): ArrayBuffer {
   const buf = fs.readFileSync(path.join(ROOT, 'public/templates', fileName));
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 }
 
-describe('Al-Quds University Master Thesis Formatting Toolkit Suite (T-01 to T-16)', () => {
+describe('Al-Quds University Master Thesis Formatting Toolkit Suite', () => {
   it('T-01 & T-03 (AR): fills official fixed AQU_Arabic_Merged.docx template with Custom XML + Double-Write & passes with 0 errors', async () => {
     const arTpl = readTemplateArrayBuffer('AQU_Arabic_Merged.docx');
     const form: ThesisFormValues = {
@@ -463,5 +518,109 @@ describe('Al-Quds University Master Thesis Formatting Toolkit Suite (T-01 to T-1
     expect(rolledBack.status).toBe('failed');
     expect(loadCachedGithubConfig()?.signedIssuedAt).toBe('2026-06-01T00:00:00.000Z');
     clearCachedGithubConfig();
+  });
+  it('T-19: reads formatting inherited from Word styles (docDefaults → Normal → direct), not just direct formatting', async () => {
+    // Correct thesis: Word defaults are Calibri 11pt, but the Normal style sets Simplified Arabic 14pt single spacing
+    const correct = await buildWordDoc({
+      normalId: 'Normal',
+      h1Id: 'Heading1',
+      defaultsXml: '<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/>',
+      normalPPr: '<w:bidi/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/>',
+      normalRPr: '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Simplified Arabic"/><w:sz w:val="28"/><w:szCs w:val="28"/>',
+      h1RPr: '<w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/>'
+    });
+    expect(await failingFormatRules(correct)).toEqual([]);
+
+    // Wrong thesis: defaults look fine but the Normal style is Arial 12pt with 1.5 spacing
+    const wrong = await buildWordDoc({
+      normalId: 'Normal',
+      h1Id: 'Heading1',
+      defaultsXml: '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Simplified Arabic"/><w:sz w:val="28"/><w:szCs w:val="28"/>',
+      normalPPr: '<w:bidi/><w:spacing w:after="0" w:line="360" w:lineRule="auto"/>',
+      normalRPr: '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="24"/><w:szCs w:val="24"/>',
+      h1RPr: '<w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/>'
+    });
+    expect(await failingFormatRules(wrong)).toEqual(['R03-fonts', 'R04-body-size', 'R10-line-spacing']);
+  });
+
+  it('T-20: Arabic-localized Word (style ids "a"/"1", theme fonts, blue headings) is detected and fully fixed by Safe Auto-Fix', async () => {
+    const arabicWord = await buildWordDoc({
+      normalId: 'a',
+      h1Id: '1',
+      defaultsXml:
+        '<w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/><w:sz w:val="22"/><w:szCs w:val="22"/>',
+      normalPPr: '<w:bidi/>',
+      normalRPr: '',
+      h1RPr:
+        '<w:rFonts w:asciiTheme="majorHAnsi" w:hAnsiTheme="majorHAnsi" w:cstheme="majorBidi"/><w:color w:val="2F5496" w:themeColor="accent1" w:themeShade="BF"/><w:sz w:val="32"/><w:szCs w:val="32"/>'
+    });
+
+    const before = await failingFormatRules(arabicWord);
+    expect(before).toEqual(
+      expect.arrayContaining(['R03-fonts', 'R04-body-size', 'R05-heading-format', 'R10-line-spacing', 'R14-black-text'])
+    );
+    const report = await checkThesisDocx(arabicWord, 'word.docx', rules, 'ar');
+    expect(report.findings.find((f) => f.id === 'R03-fonts')?.foundEn).toMatch(/Arial|Calibri/);
+
+    const fixed = await applySafeAutoFix(arabicWord, 'word.docx', rules, {
+      thesisLanguage: 'ar',
+      paperMargins: true,
+      fontsSizes: true,
+      spacingIndent: true,
+      blackText: true,
+      centerMedia: true,
+      chapterBreaks: true
+    });
+    expect(fixed.integrityVerified).toBe(true);
+    expect(fixed.sha256Before).toBe(fixed.sha256After);
+    expect(await failingFormatRules(fixed.outputBytes)).toEqual([]);
+
+    // Theme font attributes are removed so Word actually uses the official fonts
+    const outZip = await JSZip.loadAsync(fixed.outputBytes);
+    const stylesXml = await outZip.file('word/styles.xml')!.async('string');
+    expect(stylesXml).not.toMatch(/asciiTheme|cstheme|themeColor/);
+  });
+  it('T-21: checker and Safe Auto-Fix work inside a Web Worker, where DOMParser/XMLSerializer do not exist', async () => {
+    const g = globalThis as Record<string, unknown>;
+    const savedParser = g.DOMParser;
+    const savedSerializer = g.XMLSerializer;
+    g.DOMParser = undefined;
+    g.XMLSerializer = undefined;
+    try {
+      expect(typeof DOMParser).toBe('undefined');
+      const arabicWord = await buildWordDoc({
+        normalId: 'a',
+        h1Id: '1',
+        defaultsXml:
+          '<w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/><w:sz w:val="22"/><w:szCs w:val="22"/>',
+        normalPPr: '<w:bidi/>',
+        normalRPr: '',
+        h1RPr: '<w:color w:val="2F5496" w:themeColor="accent1"/><w:sz w:val="32"/><w:szCs w:val="32"/>'
+      });
+      expect((await failingFormatRules(arabicWord)).length).toBeGreaterThan(0);
+      const fixed = await applySafeAutoFix(arabicWord, 'word.docx', rules, {
+        thesisLanguage: 'ar',
+        paperMargins: true,
+        fontsSizes: true,
+        spacingIndent: true,
+        blackText: true,
+        centerMedia: true,
+        chapterBreaks: true
+      });
+      expect(fixed.integrityVerified).toBe(true);
+      expect(await failingFormatRules(fixed.outputBytes)).toEqual([]);
+
+      const filled = await fillThesisTemplate(
+        readTemplateArrayBuffer('AQU_Arabic_Merged.docx'),
+        { ...DEFAULT_FORM_VALUES, studentNameAr: 'اسم تجريبي', titleAr: 'عنوان تجريبي' },
+        faculties,
+        texts
+      );
+      const report = await checkThesisDocx(filled, 'filled.docx', rules);
+      expect(report.counts.errors).toBe(0);
+    } finally {
+      g.DOMParser = savedParser;
+      g.XMLSerializer = savedSerializer;
+    }
   });
 });

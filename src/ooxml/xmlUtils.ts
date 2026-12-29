@@ -1,14 +1,30 @@
 import JSZip from 'jszip';
+import { DOMParser as XmldomParser, XMLSerializer as XmldomSerializer } from '@xmldom/xmldom';
 
 export const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 export const M_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
 
 /**
- * Parse XML string cleanly in both Browser (window.DOMParser) and Node/jsdom.
+ * XML parser/serializer that works everywhere the toolkit runs:
+ * the main thread (native DOMParser), Web Workers (no DOMParser → @xmldom/xmldom), Node and jsdom.
  */
+function makeParser(): { parseFromString(text: string, type: string): Document } {
+  if (typeof DOMParser !== 'undefined') return new DOMParser();
+  return new XmldomParser() as unknown as { parseFromString(text: string, type: string): Document };
+}
+
+function makeSerializer(): { serializeToString(node: Node): string } {
+  if (typeof XMLSerializer !== 'undefined') return new XMLSerializer();
+  return new XmldomSerializer() as unknown as { serializeToString(node: Node): string };
+}
+
 export function parseXml(xmlText: string): Document {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xmlText, 'application/xml');
+  let doc: Document;
+  try {
+    doc = makeParser().parseFromString(xmlText, 'application/xml');
+  } catch (err) {
+    throw new Error(`Invalid XML in .docx archive: ${(err as Error).message?.slice(0, 180) ?? 'parse error'}`);
+  }
   const parserErr = doc.getElementsByTagName('parsererror')[0];
   if (parserErr) {
     throw new Error(`Invalid XML in .docx archive: ${parserErr.textContent?.slice(0, 180) ?? 'parse error'}`);
@@ -17,8 +33,7 @@ export function parseXml(xmlText: string): Document {
 }
 
 export function serializeXml(doc: Document): string {
-  const serializer = new XMLSerializer();
-  let out = serializer.serializeToString(doc);
+  let out = makeSerializer().serializeToString(doc);
   if (!out.startsWith('<?xml')) {
     out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + out;
   }

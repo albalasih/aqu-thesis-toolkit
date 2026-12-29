@@ -12,6 +12,7 @@ import {
   parseXml,
   twipsToCm
 } from './xmlUtils';
+import { isBlackColor, StyleResolver } from './styleResolver';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass' | 'human';
 
@@ -73,6 +74,12 @@ function detectThesisLanguage(doc: Document): 'ar' | 'en' {
   return arChars >= enChars ? 'ar' : 'en';
 }
 
+function paragraphIsArabic(text: string): boolean {
+  const ar = (text.match(/[؀-ۿ]/g) || []).length;
+  const la = (text.match(/[A-Za-z]/g) || []).length;
+  return ar >= la;
+}
+
 function isTableDescendant(el: Element): boolean {
   let cur: Node | null = el.parentNode;
   while (cur && cur.nodeType === 1) {
@@ -103,27 +110,9 @@ export async function checkThesisDocx(
   const tables = getByLocalName(doc, 'tbl');
   const sectPrs = getByLocalName(doc, 'sectPr');
 
-  // Parse styles.xml defaults to know effective font/size/spacing when runs inherit from Normal
-  let defaultFontAscii = '';
-  let defaultFontCs = '';
-  let defaultSizePt = 0;
-  let defaultLineTwips = 0;
-  if (zip.file('word/styles.xml')) {
-    const stylesDoc = parseXml(await zip.file('word/styles.xml')!.async('string'));
-    const rFonts = getByLocalName(stylesDoc, 'rFonts')[0];
-    if (rFonts) {
-      defaultFontAscii = getAttrW(rFonts, 'ascii') || '';
-      defaultFontCs = getAttrW(rFonts, 'cs') || '';
-    }
-    const szEl = getByLocalName(stylesDoc, 'sz')[0];
-    if (szEl && getAttrW(szEl, 'val')) {
-      defaultSizePt = Number(getAttrW(szEl, 'val')) / 2;
-    }
-    const spEl = getByLocalName(stylesDoc, 'spacing')[0];
-    if (spEl && getAttrW(spEl, 'line')) {
-      defaultLineTwips = Number(getAttrW(spEl, 'line'));
-    }
-  }
+  // Effective formatting must follow Word's style hierarchy (docDefaults → styles → direct),
+  // including theme fonts and localized style ids (Arabic Word names Normal "a", Heading 1 "1").
+  const resolver = await StyleResolver.fromZip(zip);
 
   // R01: Paper Size A4
   let badPaperCount = 0;
@@ -188,26 +177,26 @@ export async function checkThesisDocx(
     id: 'R02-margins',
     ruleCode: 'R02',
     severity: badMarginSections > 0 ? 'error' : 'pass',
-    titleAr: 'هوامش الصفحة (جهة التجليد 3.0 سم والبقية 2.5 سم)',
-    titleEn: 'Page Margins (3.0 cm binding side, 2.5 cm other sides)',
+    titleAr: `هوامش الصفحة (جهة التجليد ${isAr ? expM.right : expM.left} سم والبقية ${expM.top} سم)`,
+    titleEn: `Page Margins (${isAr ? expM.right : expM.left} cm binding side, ${expM.top} cm other sides)`,
     sourcePageAr: 'الدليل ص 2 (بند 11) وص 5 (بند 5)',
     sourcePageEn: 'Guide p.2 (#11) & p.5 (#5)',
     foundAr:
       badMarginSections > 0
         ? `${sampleMarginFound} (في ${badMarginSections} مقطع)`
-        : `يمين ${expM.right} سم، يسار ${expM.left} سم، أعلى وأسفل 2.5 سم`,
+        : `يمين ${expM.right} سم، يسار ${expM.left} سم، أعلى ${expM.top} سم، أسفل ${expM.bottom} سم`,
     foundEn:
       badMarginSections > 0
         ? `Mismatched margins in ${badMarginSections} section(s)`
-        : `Right ${expM.right} cm, Left ${expM.left} cm, Top/Bottom 2.5 cm`,
+        : `Right ${expM.right} cm, Left ${expM.left} cm, Top ${expM.top} cm, Bottom ${expM.bottom} cm`,
     expectedAr: isAr
-      ? 'اليمين 3.0 سم | الأعلى والأسفل واليسار 2.5 سم'
-      : 'اليسار 3.0 سم | الأعلى والأسفل واليمين 2.5 سم',
+      ? `اليمين ${expM.right} سم | الأعلى ${expM.top} والأسفل ${expM.bottom} واليسار ${expM.left} سم`
+      : `اليسار ${expM.left} سم | الأعلى ${expM.top} والأسفل ${expM.bottom} واليمين ${expM.right} سم`,
     expectedEn: isAr
-      ? 'Right 3.0 cm | Top, Bottom, Left 2.5 cm'
-      : 'Left 3.0 cm | Top, Bottom, Right 2.5 cm',
-    howToFixAr: 'تخطيط (Layout) ← هوامش (Margins) ← هوامش مخصصة ← اضبط جهة التجليد 3 سم وبقية الجهات 2.5 سم.',
-    howToFixEn: 'Layout → Margins → Custom Margins → Set binding side to 3.0 cm and all other sides to 2.5 cm.',
+      ? `Right ${expM.right} cm | Top ${expM.top}, Bottom ${expM.bottom}, Left ${expM.left} cm`
+      : `Left ${expM.left} cm | Top ${expM.top}, Bottom ${expM.bottom}, Right ${expM.right} cm`,
+    howToFixAr: `تخطيط (Layout) ← هوامش (Margins) ← هوامش مخصصة ← اضبط جهة التجليد ${isAr ? expM.right : expM.left} سم وبقية الجهات ${expM.top} سم.`,
+    howToFixEn: `Layout → Margins → Custom Margins → Set the binding side to ${isAr ? expM.right : expM.left} cm and the other sides to ${expM.top} cm.`,
     autoFixCategory: 'paperMargins'
   });
 
@@ -226,6 +215,10 @@ export async function checkThesisDocx(
   let uncenteredTables = 0;
   let badH1AlignmentOrBreak = 0;
   let unfilledPlaceholders = 0;
+  let badHeadingFormat = 0;
+  const badHeadingSamples: string[] = [];
+  let chapterHeadingCount = 0;
+  let previousEndedPage = true; // the document start counts as a page start
 
   // Track sections like Abstract, Declaration, References for content rules
   let currentMajorHeading = '';
@@ -236,8 +229,19 @@ export async function checkThesisDocx(
   let pastFirstHeading = false;
 
   for (const p of paragraphs) {
+    const rp = resolver.paragraph(p);
+    const pPr = getDirectChild(p, 'pPr');
+    const endsPage =
+      Boolean(pPr && getDirectChild(pPr, 'sectPr')) ||
+      getByLocalName(p, 'br').some((br) => getAttrW(br, 'type') === 'page') ||
+      getByLocalName(p, 'lastRenderedPageBreak').length > 0;
+    const startsOnNewPage = previousEndedPage || rp.pageBreakBefore === true;
     const txt = paragraphText(p).trim();
-    if (!txt) continue;
+    if (!txt) {
+      previousEndedPage = previousEndedPage || endsPage;
+      continue;
+    }
+    previousEndedPage = endsPage;
 
     if (
       /\[(اسم الطالب|عنوان الرسالة|عنوان رسالة|الاسم|الرقم|Student full name|Student Full Name|Thesis title|Master's Thesis Title|Number|2240000)/i.test(
@@ -256,13 +260,11 @@ export async function checkThesisDocx(
       }
     }
 
-    const pPr = getDirectChild(p, 'pPr');
-    const pStyleEl = pPr ? getDirectChild(pPr, 'pStyle') : null;
-    const styleId = getAttrW(pStyleEl, 'val') || 'Normal';
-    const jcVal = getAttrW(pPr ? getDirectChild(pPr, 'jc') : null, 'val') || '';
+    const styleId = rp.styleId;
+    const jcVal = rp.jc || '';
     const inTable = isTableDescendant(p);
 
-    const isHeading1 = /^Heading1$/i.test(styleId) || /^(الفصل\s+|Chapter\s+)/i.test(txt);
+    const isHeading1 = rp.headingLevel === 1 || /^(الفصل\s+|Chapter\s+)/i.test(txt);
     const isFrontHeading =
       styleId === 'AQUFrontHeading' ||
       styleId === 'Front' ||
@@ -271,7 +273,7 @@ export async function checkThesisDocx(
         txt
       );
 
-    const hasPageBreak = Boolean(pPr && getDirectChild(pPr, 'pageBreakBefore'));
+    const hasPageBreak = rp.pageBreakBefore === true;
     if (isHeading1 || isFrontHeading) {
       pastFirstHeading = true;
       currentMajorHeading = txt;
@@ -290,38 +292,41 @@ export async function checkThesisDocx(
       }
     }
 
-    // R21: Chapter Heading 1 starts on new page & start-aligned
-    if (/^Heading1$/i.test(styleId) && !inTable) {
-      const allowedAlign = isAr ? ['right', 'start', 'both'] : ['left', 'start', 'both'];
-      if (jcVal && !allowedAlign.includes(jcVal)) {
+    // R21: Chapter Heading 1 starts on a new page & is start-aligned (never centered).
+    // In RTL paragraphs Word stores left/right logically, so only centering is reliably wrong there.
+    if (rp.headingLevel === 1 && !inTable) {
+      chapterHeadingCount += 1;
+      const misaligned =
+        jcVal === 'center' || jcVal === 'distribute' || (!isAr && !rp.bidi && (jcVal === 'right' || jcVal === 'end'));
+      if (misaligned || !startsOnNewPage) {
         badH1AlignmentOrBreak += 1;
       }
     }
 
     // Body-only paragraph spacing & first-line indent checks (skip cover pages before first heading & skip tables/lists/references)
+    const isBodyStyle = rp.isNormal || rp.styleName === 'body text' || rp.styleName === 'normal (web)';
     const isBodyProse =
       pastFirstHeading &&
       !inTable &&
-      styleId === 'Normal' &&
+      isBodyStyle &&
+      rp.headingLevel === null &&
       !isHeading1 &&
       !isFrontHeading &&
       jcVal !== 'center' &&
-      !(pPr && getDirectChild(pPr, 'numPr'));
+      !rp.hasNumPr;
 
     if (isBodyProse) {
-      const ind = pPr ? getDirectChild(pPr, 'ind') : null;
-      const firstLine = Number(getAttrW(ind, 'firstLine') || 0);
-      if (firstLine > 60) {
+      if ((rp.firstLine ?? 0) > 60) {
         indentedParas += 1;
       }
 
-      const sp = pPr ? getDirectChild(pPr, 'spacing') : null;
-      const lineVal = sp && getAttrW(sp, 'line') ? Number(getAttrW(sp, 'line')) : defaultLineTwips;
       // Only enforce thesis-language spacing on paragraphs written predominantly in the thesis language
       const matchesThesisScript = isAr ? containsArabic(txt) : containsLatin(txt) && !containsArabic(txt);
-      if (lineVal > 0 && matchesThesisScript) {
+      if (matchesThesisScript) {
         const expectedTwips = Math.round(langRules.lineSpacing.body * 240);
-        if (Math.abs(lineVal - expectedTwips) > 16) {
+        const lineRule = rp.lineRule || 'auto';
+        const lineVal = rp.line ?? 240;
+        if (lineRule !== 'auto' || Math.abs(lineVal - expectedTwips) > 16) {
           wrongSpacingParas += 1;
         }
       }
@@ -329,6 +334,13 @@ export async function checkThesisDocx(
 
     // Run-level checks: Font family, font size, black text
     const runs = getByLocalName(p, 'r');
+    let headingRunFlagged = false;
+    // Body size follows the paragraph's dominant script: English words inside an Arabic paragraph
+    // take the Arabic size, while a whole English paragraph (e.g. the English abstract) takes 12pt.
+    const paraIsArabic = paragraphIsArabic(txt);
+    const bodyExpectedHalf = Math.round(
+      (paraIsArabic ? rules.arabic.sizesPt.body : rules.english.sizesPt.body) * 2
+    );
     for (const r of runs) {
       if (isInsideMathOrSymbol(r)) continue;
       const rTxt = getByLocalName(r, 't')
@@ -336,69 +348,82 @@ export async function checkThesisDocx(
         .join('');
       if (!rTxt.trim()) continue;
 
-      const rPr = getDirectChild(r, 'rPr');
-      const rFonts = rPr ? getDirectChild(rPr, 'rFonts') : null;
-      const asciiFont = getAttrW(rFonts, 'ascii') || defaultFontAscii;
-      const csFont = getAttrW(rFonts, 'cs') || defaultFontCs;
+      const eff = resolver.run(r, p);
+      const runHasArabic = containsArabic(rTxt);
+      const runIsLatin = containsLatin(rTxt) && !runHasArabic;
 
-      if (containsArabic(rTxt) && csFont && csFont.toLowerCase() !== 'simplified arabic') {
+      if (runHasArabic && eff.cs.toLowerCase() !== 'simplified arabic') {
         wrongFontRuns += 1;
-        wrongFontNames.add(csFont);
+        wrongFontNames.add(eff.cs);
       }
-      if (containsLatin(rTxt) && !containsArabic(rTxt) && asciiFont) {
-        const lowAscii = asciiFont.toLowerCase();
+      if (runIsLatin) {
+        const lowAscii = eff.ascii.toLowerCase();
         const okLatin = isAr
           ? lowAscii === 'times new roman' || lowAscii === 'simplified arabic'
           : lowAscii === 'times new roman';
         if (!okLatin) {
           wrongFontRuns += 1;
-          wrongFontNames.add(asciiFont);
+          wrongFontNames.add(eff.ascii);
         }
       }
 
-      // Color check (must be black / 000000 / auto)
-      const colorEl = rPr ? getDirectChild(rPr, 'color') : null;
-      const colorVal = (getAttrW(colorEl, 'val') || 'auto').toLowerCase();
-      if (colorVal !== 'auto' && colorVal !== '000000' && colorVal !== '000') {
+      // Color check (must be black / 000000 / auto) — includes colors inherited from styles (e.g. blue Word headings)
+      if (!isBlackColor(eff.color)) {
         coloredRuns += 1;
-        if (coloredSamples.length < 3) coloredSamples.push(`${rTxt.slice(0, 40)} (#${colorVal})`);
+        if (coloredSamples.length < 3) coloredSamples.push(`${rTxt.slice(0, 40)} (${eff.color.startsWith('theme:') ? eff.color : `#${eff.color}`})`);
       }
 
-      // Size check
-      const szEl = rPr ? getDirectChild(rPr, 'sz') : null;
-      const szCsEl = rPr ? getDirectChild(rPr, 'szCs') : null;
-      const runPt = containsArabic(rTxt)
-        ? szCsEl && getAttrW(szCsEl, 'val')
-          ? Number(getAttrW(szCsEl, 'val')) / 2
-          : szEl && getAttrW(szEl, 'val')
-          ? Number(getAttrW(szEl, 'val')) / 2
-          : defaultSizePt
-        : szEl && getAttrW(szEl, 'val')
-        ? Number(getAttrW(szEl, 'val')) / 2
-        : defaultSizePt;
+      // Size check: Arabic script renders with szCs, Latin script with sz
+      const runHalf = runHasArabic ? eff.szCsHalf : eff.szHalf;
+      const runPt = runHalf / 2;
 
-      if (inTable && pastFirstHeading && runPt > 0) {
-        const minTablePt = containsArabic(rTxt) ? rules.arabic.sizesPt.tableMin : rules.english.sizesPt.tableMin;
+      if (inTable && pastFirstHeading) {
+        const minTablePt = runHasArabic ? rules.arabic.sizesPt.tableMin : rules.english.sizesPt.tableMin;
         if (runPt < minTablePt) {
           smallTableCellRuns += 1;
         }
-      } else if (isBodyProse && runPt > 0) {
-        const expPt = containsArabic(rTxt)
-          ? rules.arabic.sizesPt.body
-          : containsLatin(rTxt)
-          ? rules.english.sizesPt.body
-          : containsArabic(txt)
-          ? rules.arabic.sizesPt.body
-          : containsLatin(txt)
-          ? rules.english.sizesPt.body
-          : langRules.sizesPt.body;
-        if (Math.abs(runPt - expPt) > 0.5) {
+      } else if (isBodyProse && (runHasArabic || runIsLatin)) {
+        if (Math.abs(runHalf - bodyExpectedHalf) > 1) {
           wrongBodySizeRuns += 1;
           wrongSizesFound.add(`${runPt}pt`);
+        }
+      } else if (!inTable && (rp.headingLevel === 1 || rp.headingLevel === 2) && !headingRunFlagged) {
+        const expPt = rp.headingLevel === 1 ? langRules.sizesPt.chapterHeading : langRules.sizesPt.subheading;
+        if (Math.abs(runPt - expPt) > 0.5 || !eff.bold) {
+          headingRunFlagged = true;
+          badHeadingFormat += 1;
+          if (badHeadingSamples.length < 4) {
+            badHeadingSamples.push(`${txt.slice(0, 50)} (${runPt}pt${eff.bold ? '' : ', not bold'})`);
+          }
         }
       }
     }
   }
+
+  // R05: Heading sizes & bold
+  findings.push({
+    id: 'R05-heading-format',
+    ruleCode: 'R05',
+    severity: badHeadingFormat > 0 ? 'error' : 'pass',
+    titleAr: `حجم العناوين وغمقها (الرئيسة ${langRules.sizesPt.chapterHeading} / الفرعية ${langRules.sizesPt.subheading} غامق)`,
+    titleEn: `Heading Size & Bold (Chapter ${langRules.sizesPt.chapterHeading}pt / Sub ${langRules.sizesPt.subheading}pt, bold)`,
+    sourcePageAr: 'الدليل ص 2 (بند 7 وبند 14) وص 3 (تنسيق الخط)',
+    sourcePageEn: 'Guide p.2 (#7, #14) & p.3 (Font formatting)',
+    foundAr:
+      badHeadingFormat > 0
+        ? `${badHeadingFormat} عنوان بحجم أو غمق غير مطابق`
+        : 'العناوين مطابقة',
+    foundEn:
+      badHeadingFormat > 0
+        ? `${badHeadingFormat} heading(s) with wrong size or not bold`
+        : 'Headings compliant',
+    expectedAr: `عناوين الفصول ${langRules.sizesPt.chapterHeading} غامق والعناوين الفرعية ${langRules.sizesPt.subheading} غامق`,
+    expectedEn: `Chapter headings ${langRules.sizesPt.chapterHeading}pt bold; subheadings ${langRules.sizesPt.subheading}pt bold`,
+    howToFixAr: 'عدّل نمطي Heading 1 و Heading 2 (العنوان 1 والعنوان 2) من معرض الأنماط إلى الحجم المطلوب مع الخط الغامق.',
+    howToFixEn: 'Modify the Heading 1 and Heading 2 styles to the required size and bold.',
+    samples: badHeadingSamples,
+    autoFixCategory: 'fontsSizes'
+  });
 
   // R03: Fonts
   findings.push({
@@ -441,8 +466,8 @@ export async function checkThesisDocx(
       wrongBodySizeRuns > 0
         ? `Found ${wrongBodySizeRuns} body run(s) with non-standard sizes (${Array.from(wrongSizesFound).join(', ')})`
         : `${langRules.sizesPt.body} pt`,
-    expectedAr: '14 للنص العربي و 12 للنص الإنجليزي',
-    expectedEn: '14pt for Arabic body text and 12pt for English body text',
+    expectedAr: `${rules.arabic.sizesPt.body} للفقرات العربية و${rules.english.sizesPt.body} للفقرات الإنجليزية (الكلمة الإنجليزية داخل فقرة عربية تأخذ حجم الفقرة)`,
+    expectedEn: `${rules.arabic.sizesPt.body}pt for Arabic paragraphs and ${rules.english.sizesPt.body}pt for English paragraphs (embedded words follow their paragraph)`,
     howToFixAr: 'اضبط حجم خط نمط المتن (Normal) إلى 14 للرسائل العربية و12 للرسائل الإنجليزية.',
     howToFixEn: 'Set the Normal paragraph style font size to 14pt (Arabic) or 12pt (English).',
     autoFixCategory: 'fontsSizes'
@@ -583,13 +608,13 @@ export async function checkThesisDocx(
     sourcePageEn: 'Guide p.2 (#6) & p.6 (#7)',
     foundAr:
       badH1AlignmentOrBreak > 0
-        ? `${badH1AlignmentOrBreak} عنوان فصل بمحاذاة غير مطابقة`
+        ? `${badH1AlignmentOrBreak} من ${chapterHeadingCount} عنوان فصل لا يبدأ بصفحة جديدة أو بمحاذاة غير مطابقة`
         : isAr
         ? 'يمين الصفحة في بداية صفحة جديدة'
         : 'يسار الصفحة في بداية صفحة جديدة',
     foundEn:
       badH1AlignmentOrBreak > 0
-        ? `${badH1AlignmentOrBreak} chapter heading(s) misaligned`
+        ? `${badH1AlignmentOrBreak} of ${chapterHeadingCount} chapter heading(s) not on a new page or misaligned`
         : isAr
         ? 'Right-aligned on a new page'
         : 'Left-aligned on a new page',

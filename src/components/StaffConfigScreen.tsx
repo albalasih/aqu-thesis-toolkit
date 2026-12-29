@@ -101,8 +101,8 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
     setStatusMsg({
       ok: true,
       text: isRtl
-        ? 'تم تحميل ملف JSON المحدّث. استبدله داخل مجلد public/config/ ليظهر لجميع الطلبة دون تعديل أي كود.'
-        : 'Downloaded updated JSON file. Replace it inside public/config/ on your static host — zero code rebuild needed.'
+        ? 'تم تحميل ملف JSON المحدّث. أرسله إلى مسؤول الأداة ليوقّعه وينشره لجميع الطلبة.'
+        : 'Downloaded the updated JSON file. Send it to the toolkit administrator to sign and publish it.'
     });
   };
 
