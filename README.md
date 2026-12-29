@@ -3,6 +3,9 @@
 
 Official browser-based formatting toolkit for Master's students and Deanship of Graduate Studies staff at **Al-Quds University (Palestine)**, built strictly from the **2025 Deanship Specifications Guide**.
 
+**Web version (no installation, works on Windows, macOS & Linux):** https://albalasih.github.io/aqu-thesis-toolkit/
+**Desktop apps (Windows .exe / macOS .dmg):** https://github.com/albalasih/aqu-thesis-toolkit/releases/latest
+
 ## Key Features
 1. **Bilingual Web Form (Arabic RTL & English LTR, Mobile-Friendly):** Enter student, thesis, supervisor, and committee details once, preview front-matter pages live, and download a pre-populated `.docx`.
 2. **Macro-Free Self-Filling `.docx` Templates (`public/templates/`):** Built with Word **Custom XML Parts + Content Controls** (`w:sdt` + `w:dataBinding`) plus Double-Write `<w:t>` values so editing a field once in Word updates every bound page automatically while remaining readable in LibreOffice, Google Docs, and Word Online.
