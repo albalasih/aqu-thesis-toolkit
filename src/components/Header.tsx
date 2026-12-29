@@ -22,9 +22,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleLang,
   activeScreen,
   onNavigate,
-  rules,
   texts,
-  githubSyncedRepo,
   checkingUpdates,
   onCheckUpdates
 }) => {
@@ -38,74 +36,71 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'staff', label: t.navStaff, icon: <Settings className="w-4 h-4" /> }
   ];
 
-  return (
-    <header className="bg-[#2b2c36] text-white border-b-4 border-[#D8A107] shadow-md no-print">
-      {/* Top Privacy & Version Bar */}
-      <div className="bg-[#202129] text-xs text-[#f2f4f5]/90 border-b border-[#4e5663]/50">
-        <div className="max-w-7xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#D8A107] shrink-0" />
-            <span>{t.privacyBadge}</span>
-          </div>
-          <div className="flex items-center gap-3 text-[#9698a3]">
-            {githubSyncedRepo && (
-              <span
-                title={githubSyncedRepo}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/60 text-[11px] font-semibold"
-              >
-                <Cloud className="w-3 h-3" />
-                <span>{t.githubSyncedBadge}</span>
-              </span>
-            )}
-            <span>
-              {t.rulesVersionLabel}: <strong className="text-[#D8A107]">{rules.guideVersion}</strong>
-            </span>
-            {onCheckUpdates && (
-              <button
-                type="button"
-                disabled={checkingUpdates}
-                onClick={onCheckUpdates}
-                className="inline-flex items-center gap-1 text-[11px] text-[#f2f4f5]/80 hover:text-[#D8A107] transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3 h-3 ${checkingUpdates ? 'animate-spin text-[#D8A107]' : ''}`} />
-                <span>{checkingUpdates ? t.checkingUpdatesBtn : t.checkUpdatesBtn}</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+  const nav = (
+    <nav aria-label={isRtl ? 'التنقل الرئيسي' : 'Main navigation'} className="flex items-center gap-1">
+      {navItems.map((item) => {
+        const active = activeScreen === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onNavigate(item.id)}
+            aria-current={active ? 'page' : undefined}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+              active ? 'bg-ink text-white shadow-sm' : 'text-ink-2 hover:bg-paper hover:text-ink'
+            }`}
+          >
+            <span className={active ? 'text-gold' : 'text-muted'}>{item.icon}</span>
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
 
-      {/* Main University Identity Header */}
-      <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+  return (
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-line no-print">
+      <div className="h-1 bg-gradient-to-l from-gold via-gold-600 to-maroon" />
+      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="flex items-center gap-3 text-start group focus:outline-none"
+          className="flex items-center gap-3 text-start min-w-0 cursor-pointer focus:outline-none"
         >
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-white p-1.5 flex items-center justify-center shrink-0 ring-2 ring-[#D8A107]/80 shadow-sm">
-            <img
-              src="./assets/aqu-seal-tight.png"
-              alt={isRtl ? texts.universityNameAr : texts.universityNameEn}
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div>
-            <div className="text-xs sm:text-sm font-semibold text-[#D8A107] tracking-wide">
+          <img
+            src="./assets/aqu-seal-tight.png"
+            alt={isRtl ? texts.universityNameAr : texts.universityNameEn}
+            className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0"
+          />
+          <div className="min-w-0">
+            <div className="text-[11px] sm:text-xs font-bold text-gold-600 truncate">
               {isRtl
                 ? `${texts.universityNameAr} • ${texts.deanshipNameAr}`
                 : `${texts.universityNameEn} • ${texts.deanshipNameEn}`}
             </div>
-            <h1 className="text-base sm:text-xl font-bold text-white group-hover:text-[#D8A107] transition-colors">
-              {t.appTitle}
-            </h1>
+            <div className="text-sm sm:text-base font-extrabold text-ink truncate">{t.appTitle}</div>
           </div>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="hidden lg:block">{nav}</div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onCheckUpdates && (
+            <button
+              type="button"
+              disabled={checkingUpdates}
+              onClick={onCheckUpdates}
+              title={checkingUpdates ? t.checkingUpdatesBtn : t.checkUpdatesBtn}
+              aria-label={t.checkUpdatesBtn}
+              className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-muted hover:text-ink hover:bg-paper transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4.5 h-4.5 ${checkingUpdates ? 'animate-spin text-gold-600' : ''}`} />
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleLang}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#363845] hover:bg-[#D8A107] hover:text-[#2b2c36] text-white text-sm font-bold border border-[#4e5663] transition-colors cursor-pointer"
+            className="btn btn-ghost px-3 py-2"
             aria-label="Switch interface language"
           >
             <Globe className="w-4 h-4" />
@@ -114,79 +109,75 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <nav className="bg-[#363845]/90 border-t border-[#4e5663]/50">
-        <div className="max-w-7xl mx-auto px-4 flex items-center gap-1 overflow-x-auto py-1.5">
-          {navItems.map((item) => {
-            const active = activeScreen === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigate(item.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#D8A107] text-[#2b2c36] shadow-sm'
-                    : 'text-[#f2f4f5] hover:bg-[#2b2c36]/70 hover:text-[#D8A107]'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Mobile / tablet navigation */}
+      <div className="lg:hidden border-t border-line overflow-x-auto">
+        <div className="max-w-7xl mx-auto px-3 py-1.5">{nav}</div>
+      </div>
     </header>
   );
 };
 
-export const Footer: React.FC<{ uiLang: UILang; rules: RulesConfig; texts: TextsConfig }> = ({
-  uiLang,
-  rules,
-  texts
-}) => {
+export const Footer: React.FC<{
+  uiLang: UILang;
+  rules: RulesConfig;
+  texts: TextsConfig;
+  githubSyncedRepo?: string | null;
+}> = ({ uiLang, rules, texts, githubSyncedRepo }) => {
   const t = translations[uiLang];
   const isRtl = uiLang === 'ar';
 
   return (
-    <footer className="bg-[#2b2c36] text-[#9698a3] border-t border-[#4e5663] mt-12 no-print">
-      <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
-        <div className="flex items-center gap-3">
+    <footer className="bg-ink text-[#a7abb8] mt-16 no-print">
+      <div className="max-w-7xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3 text-xs sm:text-sm">
+        <div className="flex items-start gap-3">
           <img
             src="./assets/aqu-header-shield.png"
             alt="Al-Quds University"
-            className="h-10 w-auto rounded border border-[#D8A107]/40"
+            className="h-11 w-auto rounded-lg bg-white/5 p-1"
           />
-          <div>
-            <div className="text-white font-semibold">
+          <div className="space-y-1">
+            <div className="text-white font-bold leading-snug">
               {isRtl ? rules.authorityAr : rules.authorityEn}
             </div>
-            <div>
-              {t.supportLabel}{' '}
-              <a
-                href={`mailto:${texts.supportEmail}`}
-                className="text-[#D8A107] hover:underline font-medium"
-              >
-                {texts.supportEmail}
-              </a>
-            </div>
+            <div>{isRtl ? texts.cityCountryAr : texts.cityCountryEn}</div>
           </div>
         </div>
-        <div className="text-center sm:text-end">
+
+        <div className="space-y-2">
+          <div className="flex items-start gap-2">
+            <ShieldCheck className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+            <span>{t.privacyBadge}</span>
+          </div>
           <div>
-            {t.rulesVersionLabel}: <span className="text-white font-semibold">{rules.guideVersion}</span>
+            {t.supportLabel}{' '}
+            <a href={`mailto:${texts.supportEmail}`} className="text-gold hover:underline font-semibold">
+              {texts.supportEmail}
+            </a>
           </div>
-          <div className="text-xs text-[#9698a3]/80">
-            {isRtl ? texts.cityCountryAr : texts.cityCountryEn}
+        </div>
+
+        <div className="space-y-2 sm:text-end">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            <span>
+              {t.rulesVersionLabel}: <span className="text-white font-bold">{rules.guideVersion}</span>
+            </span>
+            {githubSyncedRepo && (
+              <span
+                title={githubSyncedRepo}
+                className="chip bg-emerald-950/60 text-emerald-300 border border-emerald-700/60"
+              >
+                <Cloud className="w-3 h-3" />
+                {t.githubSyncedBadge}
+              </span>
+            )}
           </div>
-          <div className="text-[11px] text-[#9698a3]/75 mt-1">
+          <div className="text-[11px]">
             {isRtl ? 'تطوير وترخيص: ' : 'Developed & Licensed by '}
             <a
               href="https://github.com/albalasih"
               target="_blank"
               rel="noreferrer"
-              className="text-[#D8A107] hover:underline font-semibold"
+              className="text-gold hover:underline font-bold"
             >
               Aflak AI
             </a>

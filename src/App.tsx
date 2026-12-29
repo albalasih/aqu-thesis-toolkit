@@ -156,7 +156,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f2f4f5] text-[#2b2c36]">
+    <div className="min-h-screen flex flex-col bg-paper text-ink">
       <Header
         uiLang={uiLang}
         onToggleLang={() => setUiLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
@@ -177,9 +177,9 @@ export const App: React.FC = () => {
         />
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:py-10">
         {updateNotice && (
-          <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-semibold">
+          <div role="status" className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">
             {updateNotice}
           </div>
         )}
@@ -228,7 +228,7 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      <Footer uiLang={uiLang} rules={rules} texts={texts} />
+      <Footer uiLang={uiLang} rules={rules} texts={texts} githubSyncedRepo={githubSyncedRepo} />
     </div>
   );
 };

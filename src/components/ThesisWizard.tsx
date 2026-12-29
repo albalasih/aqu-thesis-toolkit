@@ -289,7 +289,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
   const wordCountBadge = (wc: number) => {
     if (wc === 0) {
       return (
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#f2f4f5] text-[#6b748b] font-semibold">
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-paper text-muted font-semibold">
           {isRtl ? '0 كلمة (المستهدف: 200–300)' : '0 words (target: 200–300)'}
         </span>
       );
@@ -317,45 +317,58 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Step Progress Bar */}
-      <div className="bg-white rounded-xl p-4 shadow-sm border border-[#dce0e3]">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      {/* Step Progress */}
+      <div className="card p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold text-muted">
+              {isRtl ? `الخطوة ${step} من ${stepsMeta.length}` : `Step ${step} of ${stepsMeta.length}`}
+            </div>
+            <div className="text-lg font-extrabold text-ink">{stepsMeta[step - 1]?.label}</div>
+          </div>
+          <div className="text-sm font-extrabold text-gold-600">{Math.round((step / stepsMeta.length) * 100)}%</div>
+        </div>
+        <div className="h-2 rounded-full bg-paper overflow-hidden" aria-hidden>
+          <div
+            className="h-full rounded-full bg-gradient-to-l from-gold to-gold-600 transition-all duration-500"
+            style={{ width: `${(step / stepsMeta.length) * 100}%` }}
+          />
+        </div>
+        <ol className="flex gap-2 overflow-x-auto pb-1">
           {stepsMeta.map((s) => {
             const active = step === s.num;
             const done = step > s.num;
             return (
-              <button
-                key={s.num}
-                type="button"
-                onClick={() => {
-                  if (s.num < step || validateCurrentStep(step)) {
-                    setStep(s.num);
-                  }
-                }}
-                className={`flex items-center gap-2 p-2.5 rounded-lg text-start text-xs font-semibold transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#2b2c36] text-white ring-2 ring-[#D8A107]'
-                    : done
-                    ? 'bg-[#D8A107]/15 text-[#2b2c36]'
-                    : 'bg-[#f2f4f5] text-[#6b748b]'
-                }`}
-              >
-                <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+              <li key={s.num} className="shrink-0">
+                <button
+                  type="button"
+                  aria-current={active ? 'step' : undefined}
+                  onClick={() => {
+                    if (s.num < step || validateCurrentStep(step)) {
+                      setStep(s.num);
+                    }
+                  }}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#D8A107] text-[#2b2c36]'
+                      ? 'bg-ink text-white shadow-sm'
                       : done
-                      ? 'bg-[#2b2c36] text-[#D8A107]'
-                      : 'bg-white text-[#6b748b] border border-[#dce0e3]'
+                      ? 'bg-gold-50 text-ink hover:bg-gold-100'
+                      : 'text-muted hover:bg-paper'
                   }`}
                 >
-                  {done ? <Check className="w-3.5 h-3.5" /> : s.num}
-                </span>
-                <span className="truncate">{s.label}</span>
-              </button>
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${
+                      active ? 'bg-gold text-ink' : done ? 'bg-emerald-600 text-white' : 'bg-white border border-line'
+                    }`}
+                  >
+                    {done ? <Check className="w-3.5 h-3.5" /> : s.num}
+                  </span>
+                  <span className="whitespace-nowrap">{s.label}</span>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ol>
       </div>
 
       {/* Generated Success Banner */}
@@ -402,7 +415,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
       {/* Main Split Grid: Form + Live Cover Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Form Card */}
-        <div className="lg:col-span-7 bg-white rounded-xl p-5 sm:p-6 shadow-sm border border-[#dce0e3] space-y-5">
+        <div className="lg:col-span-7 card p-5 sm:p-6 space-y-5">
           {validationError && (
             <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm">
               <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -414,15 +427,15 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
           {step === 1 && (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-bold text-[#2b2c36] mb-2">{t.thesisLangLabel}</label>
+                <label className="block text-sm font-bold text-ink mb-2">{t.thesisLangLabel}</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => updateField('thesisLanguage', 'ar')}
                     className={`p-3 rounded-lg border text-start text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                       values.thesisLanguage === 'ar'
-                        ? 'border-[#2b2c36] bg-[#D8A107]/15 ring-2 ring-[#D8A107] text-[#2b2c36]'
-                        : 'border-[#dce0e3] hover:bg-[#f2f4f5] text-[#363845]'
+                        ? 'border-ink bg-gold/15 ring-2 ring-gold text-ink'
+                        : 'border-line hover:bg-paper text-ink-2'
                     }`}
                   >
                     {t.thesisLangAr}
@@ -432,8 +445,8 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     onClick={() => updateField('thesisLanguage', 'en')}
                     className={`p-3 rounded-lg border text-start text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                       values.thesisLanguage === 'en'
-                        ? 'border-[#2b2c36] bg-[#D8A107]/15 ring-2 ring-[#D8A107] text-[#2b2c36]'
-                        : 'border-[#dce0e3] hover:bg-[#f2f4f5] text-[#363845]'
+                        ? 'border-ink bg-gold/15 ring-2 ring-gold text-ink'
+                        : 'border-line hover:bg-paper text-ink-2'
                     }`}
                   >
                     {t.thesisLangEn}
@@ -443,7 +456,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-ink mb-1">
                     {t.studentNameArLabel}
                   </label>
                   <input
@@ -452,11 +465,11 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.studentNameAr}
                     onChange={(e) => updateField('studentNameAr', e.target.value)}
                     placeholder="أحمد محمد محمود المقدسي"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-ink mb-1">
                     {t.studentNameEnLabel}
                   </label>
                   <input
@@ -465,14 +478,14 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.studentNameEn}
                     onChange={(e) => updateField('studentNameEn', e.target.value)}
                     placeholder="Ahmad Mohammad Mahmoud Al-Maqdisi"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-ink mb-1">
                     {t.studentIdLabel}
                   </label>
                   <input
@@ -481,11 +494,11 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.studentId}
                     onChange={(e) => updateField('studentId', e.target.value)}
                     placeholder="2241055"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-ink mb-1">
                     {t.genderLabel}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -494,8 +507,8 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       onClick={() => updateField('studentGender', 'male')}
                       className={`py-2.5 px-3 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer ${
                         values.studentGender === 'male'
-                          ? 'bg-[#2b2c36] text-white border-[#2b2c36]'
-                          : 'bg-white text-[#363845] border-[#dce0e3]'
+                          ? 'bg-ink text-white border-ink'
+                          : 'bg-white text-ink-2 border-line'
                       }`}
                     >
                       {t.genderMale}
@@ -505,8 +518,8 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       onClick={() => updateField('studentGender', 'female')}
                       className={`py-2.5 px-3 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer ${
                         values.studentGender === 'female'
-                          ? 'bg-[#2b2c36] text-white border-[#2b2c36]'
-                          : 'bg-white text-[#363845] border-[#dce0e3]'
+                          ? 'bg-ink text-white border-ink'
+                          : 'bg-white text-ink-2 border-line'
                       }`}
                     >
                       {t.genderFemale}
@@ -517,13 +530,13 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-ink mb-1">
                     {t.facultyLabel}
                   </label>
                   <select
                     value={values.facultyId}
                     onChange={(e) => handleFacultyChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-[#dce0e3] bg-white focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg border border-line bg-white focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   >
                     {facultiesCfg.faculties.map((fac) => (
                       <option key={fac.id} value={fac.id}>
@@ -533,13 +546,13 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-ink mb-1">
                     {t.programLabel}
                   </label>
                   <select
                     value={values.programId}
                     onChange={(e) => handleProgramChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-[#dce0e3] bg-white focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg border border-line bg-white focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   >
                     {currentFaculty?.programs.map((prog) => (
                       <option key={prog.id} value={prog.id}>
@@ -552,7 +565,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     {t.degreeEnLabel}
                   </label>
                   <input
@@ -561,11 +574,11 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.degreeEn}
                     onChange={(e) => updateField('degreeEn', e.target.value)}
                     placeholder="M.Sc."
-                    className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     {isRtl ? 'مسمى الدرجة بالعربية' : 'Degree Title (Arabic)'}
                   </label>
                   <input
@@ -574,7 +587,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.degreeAr}
                     onChange={(e) => updateField('degreeAr', e.target.value)}
                     placeholder="الماجستير في العلوم"
-                    className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
                   />
                 </div>
               </div>
@@ -585,7 +598,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
           {step === 2 && (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#2b2c36] mb-1">
+                <label className="block text-xs sm:text-sm font-semibold text-ink mb-1">
                   {t.titleArLabel}
                 </label>
                 <textarea
@@ -594,12 +607,12 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.titleAr}
                   onChange={(e) => updateField('titleAr', e.target.value)}
                   placeholder="أثر توظيف تقنيات الذكاء الاصطناعي في تحسين جودة التعليم العالي في فلسطين"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#2b2c36] mb-1">
+                <label className="block text-xs sm:text-sm font-semibold text-ink mb-1">
                   {t.titleEnLabel}
                 </label>
                 <textarea
@@ -608,13 +621,13 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.titleEn}
                   onChange={(e) => updateField('titleEn', e.target.value)}
                   placeholder="The Impact of Artificial Intelligence Technologies on Higher Education Quality in Palestine"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     {t.hijriYearLabel}
                   </label>
                   <input
@@ -623,11 +636,11 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.hijriYear}
                     onChange={(e) => updateField('hijriYear', e.target.value)}
                     placeholder="1447"
-                    className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     {t.gregorianYearLabel}
                   </label>
                   <input
@@ -636,11 +649,11 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.gregorianYear}
                     onChange={(e) => updateField('gregorianYear', e.target.value)}
                     placeholder="2026"
-                    className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     {isRtl ? 'تاريخ المناقشة (اختياري)' : 'Defense Date (opt.)'}
                   </label>
                   <input
@@ -649,15 +662,15 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.defenseDate}
                     onChange={(e) => updateField('defenseDate', e.target.value)}
                     placeholder="15 / 06 / 2026"
-                    className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
                   />
                 </div>
               </div>
 
-              <div className="border-t border-[#dce0e3] pt-3 space-y-3">
+              <div className="border-t border-line pt-3 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       {t.supervisorRankLabel}
                     </label>
                     <select
@@ -671,14 +684,14 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                           supervisorRankEn: enRank
                         }));
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] bg-white text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-line bg-white text-sm"
                     >
                       <option value="د.">د. / Dr.</option>
                       <option value="أ.د.">أ.د. / Prof.</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       {t.supervisorArLabel}
                     </label>
                     <input
@@ -687,11 +700,11 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       value={values.supervisorNameAr}
                       onChange={(e) => updateField('supervisorNameAr', e.target.value)}
                       placeholder="خالد عبد الله الخطيب"
-                      className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-line text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       {t.supervisorEnLabel}
                     </label>
                     <input
@@ -700,30 +713,30 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       value={values.supervisorNameEn}
                       onChange={(e) => updateField('supervisorNameEn', e.target.value)}
                       placeholder="Khaled Abdullah Al-Khatib"
-                      className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-line text-sm"
                     />
                   </div>
                 </div>
 
-                <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#2b2c36] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-sm font-semibold text-ink cursor-pointer">
                   <input
                     type="checkbox"
                     checked={values.hasCoSupervisor}
                     onChange={(e) => updateField('hasCoSupervisor', e.target.checked)}
-                    className="w-4 h-4 accent-[#D8A107]"
+                    className="w-4 h-4 accent-gold"
                   />
                   <span>{t.hasCoSupervisorLabel}</span>
                 </label>
 
                 {values.hasCoSupervisor && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-[#f2f4f5] border border-[#dce0e3]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-paper border border-line">
                     <input
                       dir="rtl"
                       type="text"
                       value={values.coSupervisorNameAr}
                       onChange={(e) => updateField('coSupervisorNameAr', e.target.value)}
                       placeholder={t.coSupervisorArLabel}
-                      className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] bg-white text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-line bg-white text-sm"
                     />
                     <input
                       dir="ltr"
@@ -731,14 +744,14 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       value={values.coSupervisorNameEn}
                       onChange={(e) => updateField('coSupervisorNameEn', e.target.value)}
                       placeholder={t.coSupervisorEnLabel}
-                      className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] bg-white text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-line bg-white text-sm"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="border-t border-[#dce0e3] pt-3 space-y-2.5">
-                <p className="text-xs text-[#6b748b]">{t.committeeHint}</p>
+              <div className="border-t border-line pt-3 space-y-2.5">
+                <p className="text-xs text-muted">{t.committeeHint}</p>
                 {(
                   [
                     ['chairRank', 'chairName', t.chairLabel],
@@ -747,13 +760,13 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   ] as const
                 ).map(([rankKey, nameKey, label]) => (
                   <div key={nameKey} className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-4 sm:col-span-3 text-xs font-semibold text-[#2b2c36]">
+                    <div className="col-span-4 sm:col-span-3 text-xs font-semibold text-ink">
                       {label}
                     </div>
                     <select
                       value={values[rankKey]}
                       onChange={(e) => updateField(rankKey, e.target.value)}
-                      className="col-span-3 sm:col-span-2 px-2 py-2 rounded-lg border border-[#dce0e3] bg-white text-xs sm:text-sm"
+                      className="col-span-3 sm:col-span-2 px-2 py-2 rounded-lg border border-line bg-white text-xs sm:text-sm"
                     >
                       {isThesisAr ? (
                         <>
@@ -773,7 +786,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       value={values[nameKey]}
                       onChange={(e) => updateField(nameKey, e.target.value)}
                       placeholder={isThesisAr ? 'الاسم الكامل' : 'Full name'}
-                      className="col-span-5 sm:col-span-7 px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                      className="col-span-5 sm:col-span-7 px-3 py-2 rounded-lg border border-line text-sm"
                     />
                   </div>
                 ))}
@@ -785,13 +798,13 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
           {step === 3 && (
             <div className="space-y-5">
               {/* Dedication */}
-              <div className="space-y-2 p-3.5 rounded-lg border border-[#dce0e3] bg-[#f2f4f5]/40">
-                <label className="inline-flex items-center gap-2 text-sm font-bold text-[#2b2c36] cursor-pointer">
+              <div className="space-y-2 p-3.5 rounded-lg border border-line bg-paper/40">
+                <label className="inline-flex items-center gap-2 text-sm font-bold text-ink cursor-pointer">
                   <input
                     type="checkbox"
                     checked={values.includeDedication}
                     onChange={(e) => updateField('includeDedication', e.target.checked)}
-                    className="w-4 h-4 accent-[#D8A107]"
+                    className="w-4 h-4 accent-gold"
                   />
                   <span>{t.optDedication}</span>
                 </label>
@@ -806,19 +819,19 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         ? 'إلى والديّ الكريمين، وعائلتي، وكل من كان عوناً لي في مسيرتي العلمية...'
                         : 'To my parents, family, and everyone who supported me throughout this journey...'
                     }
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] bg-white focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-line bg-white focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 )}
               </div>
 
               {/* Acknowledgements */}
-              <div className="space-y-2 p-3.5 rounded-lg border border-[#dce0e3] bg-[#f2f4f5]/40">
-                <label className="inline-flex items-center gap-2 text-sm font-bold text-[#2b2c36] cursor-pointer">
+              <div className="space-y-2 p-3.5 rounded-lg border border-line bg-paper/40">
+                <label className="inline-flex items-center gap-2 text-sm font-bold text-ink cursor-pointer">
                   <input
                     type="checkbox"
                     checked={values.includeAcknowledgements}
                     onChange={(e) => updateField('includeAcknowledgements', e.target.checked)}
-                    className="w-4 h-4 accent-[#D8A107]"
+                    className="w-4 h-4 accent-gold"
                   />
                   <span>{t.optAcknowledgements}</span>
                 </label>
@@ -833,20 +846,20 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         ? 'الحمد لله رب العالمين... أتقدم بخالص الشكر والتقدير إلى أستاذي المشرف وأعضاء لجنة المناقشة وجامعة القدس...'
                         : 'I would like to express my sincere gratitude to my supervisor, committee members, Al-Quds University...'
                     }
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] bg-white focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-line bg-white focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 )}
               </div>
 
               {/* Definitions & Abbreviations Dynamic Table */}
-              <div className="space-y-3 p-3.5 rounded-lg border border-[#dce0e3] bg-[#f2f4f5]/40">
+              <div className="space-y-3 p-3.5 rounded-lg border border-line bg-paper/40">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="inline-flex items-center gap-2 text-sm font-bold text-[#2b2c36] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-sm font-bold text-ink cursor-pointer">
                     <input
                       type="checkbox"
                       checked={values.includeAbbreviations}
                       onChange={(e) => updateField('includeAbbreviations', e.target.checked)}
-                      className="w-4 h-4 accent-[#D8A107]"
+                      className="w-4 h-4 accent-gold"
                     />
                     <span>{t.optAbbreviations}</span>
                   </label>
@@ -854,7 +867,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     <button
                       type="button"
                       onClick={addDefinition}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#2b2c36] text-[#D8A107] text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-ink text-gold text-xs font-bold cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{isRtl ? 'إضافة مصطلح/مختصر' : 'Add Term'}</span>
@@ -865,7 +878,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                 {values.includeAbbreviations && (
                   <div className="space-y-2">
                     {values.definitions.length === 0 && (
-                      <p className="text-xs text-[#6b748b]">
+                      <p className="text-xs text-muted">
                         {isRtl
                           ? 'أضف المصطلحات أو الاختصارات (مثل FAO) مع تعريفها لتُدرج تلقائياً في جدول التعريفات.'
                           : 'Add terms or acronyms (e.g., FAO) and definitions to populate the Word table automatically.'}
@@ -879,7 +892,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                           value={item.term}
                           onChange={(e) => updateDefinition(idx, 'term', e.target.value)}
                           placeholder={isRtl ? 'المصطلح / الاختصار' : 'Term / Acronym'}
-                          className="col-span-4 px-2.5 py-1.5 rounded border border-[#dce0e3] bg-white text-xs sm:text-sm"
+                          className="col-span-4 px-2.5 py-1.5 rounded border border-line bg-white text-xs sm:text-sm"
                         />
                         <input
                           dir={isThesisAr ? 'rtl' : 'ltr'}
@@ -887,7 +900,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                           value={item.definition}
                           onChange={(e) => updateDefinition(idx, 'definition', e.target.value)}
                           placeholder={isRtl ? 'التعريف الإجرائي أو المعنى' : 'Definition'}
-                          className="col-span-7 px-2.5 py-1.5 rounded border border-[#dce0e3] bg-white text-xs sm:text-sm"
+                          className="col-span-7 px-2.5 py-1.5 rounded border border-line bg-white text-xs sm:text-sm"
                         />
                         <button
                           type="button"
@@ -911,7 +924,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
               {/* Arabic Abstract */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-sm font-bold text-[#2b2c36]">
+                  <label className="text-sm font-bold text-ink">
                     {isRtl ? 'الملخص باللغة العربية' : 'Arabic Abstract (الملخص)'}
                   </label>
                   {wordCountBadge(arAbsWords)}
@@ -922,7 +935,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.abstractAr}
                   onChange={(e) => updateField('abstractAr', e.target.value)}
                   placeholder="اكتب الملخص على شكل فقرات مترابطة (بدون نقاط) بحيث يغطي: حدود الدراسة ومجتمعها وعينتها، ما بحثته الدراسة، المنهجية، أهم النتائج، وأهم التوصيات..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm leading-relaxed"
                 />
                 {arAbsBullets && (
                   <p className="text-xs text-red-700 font-semibold">
@@ -935,14 +948,14 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.keywordsAr}
                   onChange={(e) => updateField('keywordsAr', e.target.value)}
                   placeholder="الكلمات المفتاحية: التعليم العالي، الذكاء الاصطناعي، جامعة القدس، فلسطين"
-                  className="w-full px-3.5 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                  className="w-full px-3.5 py-2 rounded-lg border border-line text-sm"
                 />
               </div>
 
               {/* English Abstract */}
-              <div className="space-y-2 border-t border-[#dce0e3] pt-4">
+              <div className="space-y-2 border-t border-line pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-sm font-bold text-[#2b2c36]">
+                  <label className="text-sm font-bold text-ink">
                     {isRtl ? 'الملخص باللغة الإنجليزية (Abstract)' : 'English Abstract'}
                   </label>
                   {wordCountBadge(enAbsWords)}
@@ -953,7 +966,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.abstractEn}
                   onChange={(e) => updateField('abstractEn', e.target.value)}
                   placeholder="Write cohesive paragraphs (no bullets) covering: study scope/population/sample, what was studied, methodology, main findings, and key recommendations..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dce0e3] focus:outline-none focus:ring-2 focus:ring-[#D8A107] text-sm leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm leading-relaxed"
                 />
                 {enAbsBullets && (
                   <p className="text-xs text-red-700 font-semibold">
@@ -966,7 +979,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.keywordsEn}
                   onChange={(e) => updateField('keywordsEn', e.target.value)}
                   placeholder="Keywords: Higher Education, Artificial Intelligence, Al-Quds University, Palestine"
-                  className="w-full px-3.5 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                  className="w-full px-3.5 py-2 rounded-lg border border-line text-sm"
                 />
               </div>
             </div>
@@ -978,12 +991,12 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
               {/* Optional Starter Chapters Content */}
               <div className="space-y-3">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#2b2c36]">
+                  <h3 className="text-sm sm:text-base font-bold text-ink">
                     {isRtl
                       ? 'معلومات فصول الدراسة الأساسية (اختياري — تُدرج مباشرة داخل الفصول)'
                       : 'Core Study Content (Optional — Inserted Directly into Chapters)'}
                   </h3>
-                  <p className="text-xs text-[#6b748b]">
+                  <p className="text-xs text-muted">
                     {isRtl
                       ? 'يمكنك تعبئة ما هو جاهز لديك الآن أو ترك أي حقل فارغاً لإكماله لاحقاً داخل Microsoft Word.'
                       : 'Fill whatever you already have ready now, or leave any field blank to finish later in Word.'}
@@ -1004,7 +1017,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     ] as const
                   ).map(([key, label]) => (
                     <div key={key}>
-                      <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                      <label className="block text-xs font-semibold text-ink mb-1">
                         {label}
                       </label>
                       <textarea
@@ -1012,12 +1025,12 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         rows={2}
                         value={values[key]}
                         onChange={(e) => updateField(key, e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-xs sm:text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-line text-xs sm:text-sm"
                       />
                     </div>
                   ))}
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       {isRtl ? 'عينة الدراسة' : 'Study Sample'}
                     </label>
                     <textarea
@@ -1025,16 +1038,16 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       rows={2}
                       value={values.studySample}
                       onChange={(e) => updateField('studySample', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-xs sm:text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-line text-xs sm:text-sm"
                     />
                   </div>
                 </div>
               </div>
 
               {/* References & Appendix 1 */}
-              <div className="border-t border-[#dce0e3] pt-4 space-y-3">
+              <div className="border-t border-line pt-4 space-y-3">
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-[#2b2c36] mb-1">
+                  <label className="block text-xs sm:text-sm font-bold text-ink mb-1">
                     {isRtl
                       ? 'قائمة المراجع الأولية (مرجع في كل سطر بأسلوب APA — اختياري)'
                       : 'Initial References List (one APA reference per line — optional)'}
@@ -1049,11 +1062,11 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         ? 'القرآن الكريم.\nالخطيب، خالد. (2024). الذكاء الاصطناعي في التعليم. القدس: دار النشر.'
                         : 'Author, A. A. (2024). Title of study. Publisher.'
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-xs sm:text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-line text-xs sm:text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#2b2c36] mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     {isRtl ? 'عنوان الملحق الأول (اختياري)' : 'Appendix 1 Title (optional)'}
                   </label>
                   <input
@@ -1062,16 +1075,16 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.appendix1Title}
                     onChange={(e) => updateField('appendix1Title', e.target.value)}
                     placeholder={isRtl ? 'الاستبانة بصورتها النهائية' : 'Final Questionnaire Instrument'}
-                    className="w-full px-3 py-2 rounded-lg border border-[#dce0e3] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
                   />
                 </div>
               </div>
 
               {/* Referees / Arbitrators Dynamic Table (Arabic template Appendix 2) */}
               {isThesisAr && (
-                <div className="border-t border-[#dce0e3] pt-4 space-y-2.5">
+                <div className="border-t border-line pt-4 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-xs sm:text-sm font-bold text-[#2b2c36]">
+                    <h4 className="text-xs sm:text-sm font-bold text-ink">
                       {isRtl
                         ? 'ملحق 2: قائمة بأسماء المحكمين (اختياري)'
                         : 'Appendix 2: Referees / Arbitrators List (optional)'}
@@ -1079,7 +1092,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     <button
                       type="button"
                       onClick={addReferee}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#2b2c36] text-[#D8A107] text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-ink text-gold text-xs font-bold cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{isRtl ? 'إضافة محكّم' : 'Add Referee'}</span>
@@ -1092,21 +1105,21 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         value={refItem.name}
                         onChange={(e) => updateReferee(idx, 'name', e.target.value)}
                         placeholder={isRtl ? 'الاسم' : 'Name'}
-                        className="col-span-4 px-2 py-1.5 rounded border border-[#dce0e3] text-xs"
+                        className="col-span-4 px-2 py-1.5 rounded border border-line text-xs"
                       />
                       <input
                         dir="rtl"
                         value={refItem.specialty}
                         onChange={(e) => updateReferee(idx, 'specialty', e.target.value)}
                         placeholder={isRtl ? 'التخصص' : 'Specialty'}
-                        className="col-span-3 px-2 py-1.5 rounded border border-[#dce0e3] text-xs"
+                        className="col-span-3 px-2 py-1.5 rounded border border-line text-xs"
                       />
                       <input
                         dir="rtl"
                         value={refItem.workplace}
                         onChange={(e) => updateReferee(idx, 'workplace', e.target.value)}
                         placeholder={isRtl ? 'مكان العمل' : 'Workplace'}
-                        className="col-span-4 px-2 py-1.5 rounded border border-[#dce0e3] text-xs"
+                        className="col-span-4 px-2 py-1.5 rounded border border-line text-xs"
                       />
                       <button
                         type="button"
@@ -1122,21 +1135,21 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
 
               {/* Optional Classical Arabic Indexes */}
               {isThesisAr && (
-                <div className="border-t border-[#dce0e3] pt-4 space-y-2.5">
-                  <div className="text-xs sm:text-sm font-bold text-[#2b2c36]">
+                <div className="border-t border-line pt-4 space-y-2.5">
+                  <div className="text-xs sm:text-sm font-bold text-ink">
                     {t.optArabicIndexesTitle}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {OptionalArabicIndexIds.map((idxId) => (
                       <label
                         key={idxId}
-                        className="flex items-center gap-2 p-2 rounded-lg border border-[#dce0e3] hover:bg-[#f2f4f5] cursor-pointer text-xs"
+                        className="flex items-center gap-2 p-2 rounded-lg border border-line hover:bg-paper cursor-pointer text-xs"
                       >
                         <input
                           type="checkbox"
                           checked={values.optionalArabicIndexes.includes(idxId)}
                           onChange={() => toggleArabicIndex(idxId)}
-                          className="w-4 h-4 accent-[#D8A107]"
+                          className="w-4 h-4 accent-gold"
                         />
                         <span>{t[idxId]}</span>
                       </label>
@@ -1148,13 +1161,13 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
           )}
 
           {/* Footer Controls inside Form Card */}
-          <div className="border-t border-[#dce0e3] pt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 text-xs text-[#6b748b]">
+          <div className="border-t border-line pt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-xs text-muted">
               <span>✓ {t.autosavedNote}</span>
               <button
                 type="button"
                 onClick={handleClearDraft}
-                className="inline-flex items-center gap-1 text-[#89191c] hover:underline font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 text-maroon hover:underline font-semibold cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{t.clearDraftBtn}</span>
@@ -1166,7 +1179,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep((step - 1) as StepNum)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#dce0e3] hover:bg-[#f2f4f5] text-sm font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-line hover:bg-paper text-sm font-semibold cursor-pointer"
                 >
                   <BackIcon className="w-4 h-4" />
                   <span>{t.backBtn}</span>
@@ -1177,17 +1190,17 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#2b2c36] hover:bg-[#363845] text-white text-sm font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-ink hover:bg-ink-2 text-white text-sm font-bold cursor-pointer"
                 >
                   <span>{t.nextBtn}</span>
-                  <NextIcon className="w-4 h-4 text-[#D8A107]" />
+                  <NextIcon className="w-4 h-4 text-gold" />
                 </button>
               ) : (
                 <button
                   type="button"
                   disabled={isGenerating}
                   onClick={handleGenerateDocx}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#D8A107] hover:bg-[#b68604] text-[#2b2c36] text-sm font-extrabold shadow-sm cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gold hover:bg-gold-600 text-ink text-sm font-extrabold shadow-sm cursor-pointer disabled:opacity-60"
                 >
                   <Download className="w-4 h-4" />
                   <span>{isGenerating ? t.generatingBtn : t.generateBtn}</span>
@@ -1198,18 +1211,18 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
         </div>
 
         {/* Live Paper Preview Card */}
-        <div className="lg:col-span-5 bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-[#dce0e3] space-y-3 lg:sticky lg:top-4">
+        <div className="lg:col-span-5 card p-4 sm:p-5 space-y-3 lg:sticky lg:top-24">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#2b2c36]">
-              <Eye className="w-4 h-4 text-[#D8A107]" />
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Eye className="w-4 h-4 text-gold" />
               <span>{t.livePreviewTitle}</span>
             </div>
-            <span className="text-[11px] px-2 py-0.5 rounded bg-[#f2f4f5] text-[#6b748b] font-semibold">
+            <span className="text-[11px] px-2 py-0.5 rounded bg-paper text-muted font-semibold">
               A4 • {isThesisAr ? 'Simplified Arabic' : 'Times New Roman'}
             </span>
           </div>
 
-          <div className="flex flex-wrap gap-1 border-b border-[#dce0e3] pb-2">
+          <div className="flex flex-wrap gap-1 border-b border-line pb-2">
             {(
               [
                 ['cover', t.previewTabCover],
@@ -1226,8 +1239,8 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                 onClick={() => setPreviewTab(id)}
                 className={`px-2 py-1 rounded text-[11px] sm:text-xs font-semibold cursor-pointer ${
                   previewTab === id
-                    ? 'bg-[#2b2c36] text-[#D8A107]'
-                    : 'bg-[#f2f4f5] text-[#363845] hover:bg-[#dce0e3]'
+                    ? 'bg-ink text-gold'
+                    : 'bg-paper text-ink-2 hover:bg-line'
                 }`}
               >
                 {label}
@@ -1238,7 +1251,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
           {/* Simulated A4 Paper Sheet */}
           <div
             dir={isThesisAr ? 'rtl' : 'ltr'}
-            className={`bg-white border-2 border-[#dce0e3] rounded-lg p-6 min-h-[430px] flex flex-col justify-between text-black shadow-inner ${
+            className={`bg-white border-2 border-line rounded-lg p-6 min-h-[430px] flex flex-col justify-between text-black shadow-inner ${
               isThesisAr ? 'thesis-preview-ar' : 'thesis-preview-en'
             }`}
           >

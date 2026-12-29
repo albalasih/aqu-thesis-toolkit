@@ -74,6 +74,10 @@ function detectThesisLanguage(doc: Document): 'ar' | 'en' {
   return arChars >= enChars ? 'ar' : 'en';
 }
 
+function fmtSpacing(n: number): string {
+  return Number.isInteger(n) ? n.toFixed(1) : String(n);
+}
+
 function paragraphIsArabic(text: string): boolean {
   const ar = (text.match(/[؀-ۿ]/g) || []).length;
   const la = (text.match(/[A-Za-z]/g) || []).length;
@@ -478,18 +482,18 @@ export async function checkThesisDocx(
     id: 'R10-line-spacing',
     ruleCode: 'R10',
     severity: wrongSpacingParas > 0 ? 'error' : 'pass',
-    titleAr: `تباعد الأسطر في المتن (${langRules.lineSpacing.body})`,
-    titleEn: `Body Line Spacing (${langRules.lineSpacing.body})`,
+    titleAr: `تباعد الأسطر في المتن (${fmtSpacing(langRules.lineSpacing.body)})`,
+    titleEn: `Body Line Spacing (${fmtSpacing(langRules.lineSpacing.body)})`,
     sourcePageAr: 'الدليل ص 2 (بند 9) وص 7 (بند 10)',
     sourcePageEn: 'Guide p.2 (#9) & p.7 (#10)',
     foundAr:
       wrongSpacingParas > 0
         ? `${wrongSpacingParas} فقرة في المتن بتباعد أسطر مخالف`
-        : `تباعد مطابق (${langRules.lineSpacing.body})`,
+        : `تباعد مطابق (${fmtSpacing(langRules.lineSpacing.body)})`,
     foundEn:
       wrongSpacingParas > 0
         ? `${wrongSpacingParas} body paragraph(s) with non-compliant line spacing`
-        : `Compliant (${langRules.lineSpacing.body})`,
+        : `Compliant (${fmtSpacing(langRules.lineSpacing.body)})`,
     expectedAr: isAr ? 'مسافة مفردة (1.0) للكتابة بالعربية' : '1.15 للكتابة بالإنجليزية و1.0 للعناوين والمراجع',
     expectedEn: isAr ? 'Single (1.0) line spacing for Arabic' : '1.15 for English body; 1.0 for headings, captions & references',
     howToFixAr: 'الشريط الرئيسي ← تباعد الأسطر والفقرات ← اضبط المتن على 1.0 (عربي) أو 1.15 (إنجليزي).',

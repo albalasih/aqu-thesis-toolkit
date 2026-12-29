@@ -17,16 +17,16 @@ export const translations = {
     heroDesc:
       'منصة مجانية لطلبة الماجستير في جامعة القدس: أدخل بياناتك مرة واحدة للحصول على ملف Word رسمي ذاتي التعبئة، أو افحص مسودة رسالتك وأصلح الهوامش والخطوط والمسافات بأمان تام دون المساس بنصك.',
 
-    card1Title: '١. تعبئة النموذج وتحميل ملفك الجاهز',
+    card1Title: 'عبّئ بياناتك واحصل على ملفك الجاهز',
     card1Desc: 'أدخل بياناتك وعنوان الرسالة والمشرفين مرة واحدة، وحمّل ملف Word مهيّأ بالكامل بالأنماط والفهارس.',
     card1Btn: 'ابدأ تعبئة النموذج',
 
-    card2Title: '٢. تحميل القوالب الرسمية الفارغة (ذاتية التعبئة)',
+    card2Title: 'القوالب الرسمية الفارغة',
     card2Desc: 'القالبان الرسميان المعتمدان بصيغة .docx (بدون ماكرو) مع ربط تلقائي للبيانات المتكررة:',
     card2BtnAr: 'تحميل القالب العربي الرسمي (.docx)',
     card2BtnEn: 'تحميل القالب الإنجليزي الرسمي (.docx)',
 
-    card3Title: '٣. فحص تنسيق الرسالة + الإصلاح الآمن',
+    card3Title: 'افحص رسالتك وأصلح تنسيقها',
     card3Desc: 'افحص مسودتك الحالية مقابل قواعد العمادة (2025)، واحصل على تقرير مفصّل ونسخة جديدة مُصلَحة بأمان 100%.',
     card3Btn: 'افتح أداة الفحص والإصلاح',
 
@@ -183,16 +183,16 @@ export const translations = {
     heroDesc:
       "Official toolkit for Al-Quds University Master's students: enter your details once to generate a self-filling Word document, or check an existing draft and safely fix margins, fonts, and spacing without touching a single word of your text.",
 
-    card1Title: '1. Fill Web Form & Download Ready .docx',
+    card1Title: 'Fill the form, get a ready file',
     card1Desc: 'Enter student, thesis, and committee details once and receive a pre-populated Word file with official styles & lists.',
     card1Btn: 'Start Thesis Form',
 
-    card2Title: '2. Download Official Blank Self-Filling Templates',
+    card2Title: 'Official blank templates',
     card2Desc: 'The 2 official Deanship .docx templates (macro-free) upgraded with live Custom XML data bindings:',
     card2BtnAr: 'Official Arabic Template (.docx)',
     card2BtnEn: 'Official English Template (.docx)',
 
-    card3Title: '3. Check My Thesis + Safe Auto-Fix',
+    card3Title: 'Check & fix your thesis',
     card3Desc: 'Audit your .docx against the 2025 Deanship Guide, view step-by-step Word fixes, and download a safely repaired copy.',
     card3Btn: 'Open Checker & Auto-Fix',
 
