@@ -13,6 +13,8 @@
     "preview": "vite preview",
     "test": "npm run generate:templates && vitest run",
     "set-github": "node scripts/set-github-repo.mjs",
+    "config:keygen": "node scripts/config-keygen.mjs",
+    "config:sign": "node scripts/sign-config.mjs",
     "tauri": "tauri",
     "build:exe": "npm run build && tauri build"
   },

@@ -1,0 +1,5 @@
+{
+  "format": "aqu-config-signature-v1",
+  "manifest": "{\"issuedAt\":\"2026-12-29T19:49:26.096Z\",\"files\":{\"rules.json\":\"9bbbdfb4cc65526d09d17339457114f5642aa401719bc53243dc7e677d92e338\",\"faculties.json\":\"1320e806edf2e0e5677cdba3250317e1ca5dc2746bb976a276aa9b747636c2e1\",\"texts.json\":\"d6909264b3972f626e437bad022314b37621185f9ac5ceae40cf8fdd39249fc6\"}}",
+  "signature": "fkESzFsHtmWABGIBjkQUiLaNGKs7qLH0oMILwSRIKHMGpyh94ZnjF+7Nd7jCzevCu7Wt06+MME+OXRkdeQenCg=="
+}

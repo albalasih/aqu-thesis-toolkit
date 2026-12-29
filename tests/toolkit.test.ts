@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import JSZip from 'jszip';
@@ -26,6 +27,13 @@ import {
   paragraphText,
   parseXml
 } from '../src/ooxml/xmlUtils';
+import {
+  CONFIG_SIGNATURE_CONTEXT,
+  CONFIG_SIGNATURE_FORMAT,
+  ConfigSignatureError,
+  normalizeConfigText,
+  verifySignedConfigBundle
+} from '../src/security/configSignature';
 
 const ROOT = path.resolve(__dirname, '..');
 const rules = RulesConfigSchema.parse(
@@ -37,6 +45,42 @@ const faculties = FacultiesConfigSchema.parse(
 const texts = TextsConfigSchema.parse(
   JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/texts.json'), 'utf-8'))
 );
+
+// Ephemeral Ed25519 key pair used to sign mock remote configs in tests.
+const testKeys = crypto.generateKeyPairSync('ed25519');
+const TEST_PUBLIC_KEY_B64 = Buffer.from(
+  testKeys.publicKey.export({ format: 'jwk' }).x as string,
+  'base64url'
+).toString('base64');
+
+function signConfigTexts(
+  fileTexts: Record<string, string>,
+  issuedAt = new Date().toISOString(),
+  privateKey: crypto.KeyObject = testKeys.privateKey
+): string {
+  const files: Record<string, string> = {};
+  for (const name of ['rules.json', 'faculties.json', 'texts.json']) {
+    files[name] = crypto
+      .createHash('sha256')
+      .update(normalizeConfigText(fileTexts[name]), 'utf8')
+      .digest('hex');
+  }
+  const manifest = JSON.stringify({ issuedAt, files });
+  const signature = crypto
+    .sign(null, Buffer.from(CONFIG_SIGNATURE_CONTEXT + manifest, 'utf8'), privateKey)
+    .toString('base64');
+  return JSON.stringify({ format: CONFIG_SIGNATURE_FORMAT, manifest, signature });
+}
+
+function mockConfigFetch(fileTexts: Record<string, string>, calledMethods?: string[]): typeof fetch {
+  return async (input, init) => {
+    calledMethods?.push(init?.method ?? 'GET');
+    const url = String(input);
+    const name = Object.keys(fileTexts).find((n) => url.includes(`/${n}?`));
+    if (!name) return new Response('not found', { status: 404 });
+    return new Response(fileTexts[name], { status: 200 });
+  };
+}
 
 function readTemplateArrayBuffer(fileName: string): ArrayBuffer {
   const buf = fs.readFileSync(path.join(ROOT, 'public/templates', fileName));
@@ -290,22 +334,16 @@ describe('Al-Quds University Master Thesis Formatting Toolkit Suite (T-01 to T-1
       })
     ).toBe(false);
 
-    // Valid GitHub remote sync via read-only GET
+    // Valid signed GitHub remote sync via read-only GET
     const calledMethods: string[] = [];
     const updatedRules = { ...rules, guideVersion: '2025.2-GitHubSync' };
-    const mockValidFetch: typeof fetch = async (input, init) => {
-      calledMethods.push(init?.method ?? 'GET');
-      const url = String(input);
-      const bodyObj = url.includes('rules.json')
-        ? updatedRules
-        : url.includes('faculties.json')
-        ? faculties
-        : texts;
-      return new Response(JSON.stringify(bodyObj), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
+    const remoteTexts: Record<string, string> = {
+      'rules.json': JSON.stringify(updatedRules, null, 2),
+      'faculties.json': JSON.stringify(faculties, null, 2),
+      'texts.json': JSON.stringify(texts, null, 2)
     };
+    remoteTexts['config.sig.json'] = signConfigTexts(remoteTexts);
+    const mockValidFetch = mockConfigFetch(remoteTexts, calledMethods);
 
     const synced = await syncRemoteConfigFromGithub({
       sourceOverride: {
@@ -314,11 +352,12 @@ describe('Al-Quds University Master Thesis Formatting Toolkit Suite (T-01 to T-1
         githubRepo: 'aqu-thesis-toolkit',
         branch: 'main'
       },
-      fetchImpl: mockValidFetch
+      fetchImpl: mockValidFetch,
+      publicKeyB64: TEST_PUBLIC_KEY_B64
     });
 
     expect(synced.status).toBe('synced');
-    expect(calledMethods).toEqual(['GET', 'GET', 'GET']);
+    expect(calledMethods).toEqual(['GET', 'GET', 'GET', 'GET']);
     if (synced.status === 'synced') {
       expect(synced.rules.guideVersion).toBe('2025.2-GitHubSync');
     }
@@ -340,11 +379,89 @@ describe('Al-Quds University Master Thesis Formatting Toolkit Suite (T-01 to T-1
         githubRepo: 'aqu-thesis-toolkit',
         branch: 'main'
       },
-      fetchImpl: mockCorruptFetch
+      fetchImpl: mockCorruptFetch,
+      publicKeyB64: TEST_PUBLIC_KEY_B64
     });
 
     expect(failed.status).toBe('failed');
     expect(loadCachedGithubConfig()?.rules.guideVersion).toBe('2025.2-GitHubSync');
+    clearCachedGithubConfig();
+  });
+  it('T-18: remote config must carry a valid Ed25519 signature; tampered, unsigned, foreign-key and rolled-back configs are rejected', async () => {
+    clearCachedGithubConfig();
+    const source = {
+      enabled: true,
+      githubOwner: 'alquds-edu',
+      githubRepo: 'aqu-thesis-toolkit',
+      branch: 'main'
+    };
+    const base: Record<string, string> = {
+      'rules.json': JSON.stringify(rules, null, 2),
+      'faculties.json': JSON.stringify(faculties, null, 2),
+      'texts.json': JSON.stringify(texts, null, 2)
+    };
+    const sync = (files: Record<string, string>) =>
+      syncRemoteConfigFromGithub({
+        sourceOverride: source,
+        fetchImpl: mockConfigFetch(files),
+        publicKeyB64: TEST_PUBLIC_KEY_B64
+      });
+
+    // Committed public/config is signed by the key embedded in the app
+    const committed = (name: string) =>
+      fs.readFileSync(path.join(ROOT, 'public/config', name), 'utf-8');
+    await expect(
+      verifySignedConfigBundle(committed('config.sig.json'), {
+        'rules.json': committed('rules.json'),
+        'faculties.json': committed('faculties.json'),
+        'texts.json': committed('texts.json')
+      })
+    ).resolves.toMatchObject({ files: expect.any(Object) });
+
+    // Signature survives CRLF checkouts (git autocrlf) because hashes use normalized text
+    const crlf = Object.fromEntries(
+      Object.entries(base).map(([k, v]) => [k, v.replace(/\n/g, '\r\n')])
+    );
+    const lfSig = signConfigTexts(base, '2026-01-01T00:00:00.000Z');
+    expect((await sync({ ...crlf, 'config.sig.json': lfSig })).status).toBe('synced');
+
+    // Tampered file (edited on GitHub without re-signing)
+    const tamperedTexts = JSON.parse(base['texts.json']);
+    tamperedTexts.universityNameAr = 'جامعة مزيفة';
+    const tampered = await sync({
+      ...base,
+      'texts.json': JSON.stringify(tamperedTexts, null, 2),
+      'config.sig.json': signConfigTexts(base, '2026-02-01T00:00:00.000Z')
+    });
+    expect(tampered.status).toBe('failed');
+    if (tampered.status !== 'synced') expect(tampered.reason).toContain('texts.json');
+
+    // Missing signature file
+    expect((await sync(base)).status).toBe('failed');
+
+    // Signed by an attacker's own key
+    const attacker = crypto.generateKeyPairSync('ed25519');
+    const foreign = await sync({
+      ...base,
+      'config.sig.json': signConfigTexts(base, '2026-03-01T00:00:00.000Z', attacker.privateKey)
+    });
+    expect(foreign.status).toBe('failed');
+    await expect(
+      verifySignedConfigBundle(
+        signConfigTexts(base, '2026-03-01T00:00:00.000Z', attacker.privateKey),
+        base as never,
+        TEST_PUBLIC_KEY_B64
+      )
+    ).rejects.toBeInstanceOf(ConfigSignatureError);
+
+    // Newer signed config is accepted, then an older (validly signed) one is refused
+    expect((await sync({ ...base, 'config.sig.json': signConfigTexts(base, '2026-06-01T00:00:00.000Z') })).status).toBe('synced');
+    const rolledBack = await sync({
+      ...base,
+      'config.sig.json': signConfigTexts(base, '2026-04-01T00:00:00.000Z')
+    });
+    expect(rolledBack.status).toBe('failed');
+    expect(loadCachedGithubConfig()?.signedIssuedAt).toBe('2026-06-01T00:00:00.000Z');
     clearCachedGithubConfig();
   });
 });

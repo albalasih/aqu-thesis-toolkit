@@ -35,10 +35,16 @@ Upload the generated `dist/` folder to any static HTTPS web server (`alquds.edu`
    ```
    *(GitHub Actions also stamps `${{ github.repository }}` automatically on every CI build.)*
 
-2. **Channel 1 — Instant Faculties & Rules Auto-Sync (Zero `.exe` Rebuild):**
-   - Export updated `faculties.json`, `rules.json`, or `texts.json` from the in-app **Staff Config Manager**.
-   - Replace the file inside `public/config/` on GitHub (`main` branch).
-   - Every installed Windows `.exe` silently fetches the updated JSON via read-only `GET`, validates it with `zod`, and caches it locally for offline runs.
+2. **Channel 1 — Signed Faculties & Rules Auto-Sync (Zero `.exe` Rebuild):**
+   - Export updated `faculties.json`, `rules.json`, or `texts.json` from the in-app **Staff Config Manager** and place them in `public/config/`.
+   - Sign them with the config signing key (kept **outside** the repository):
+     ```bash
+     npm run config:sign -- <path-to>/aqu-config-signing.key
+     ```
+     This writes `public/config/config.sig.json` (an Ed25519 signature over the SHA-256 of each file). Commit the JSON files **together with** `config.sig.json` and push to `main`.
+   - Every installed app fetches the files via read-only `GET`, verifies the signature against the public key compiled into the app (`src/security/configSigningKey.ts`), refuses older manifests (rollback), validates with `zod`, and caches them for offline runs.
+   - Files edited on GitHub without re-signing are **rejected** by installed apps (they keep their last trusted config), and `npm test` fails in CI, which blocks the release and Pages workflows until the files are signed.
+   - First-time setup only: `npm run config:keygen` creates the key pair (private key in `../AQU-Config-Signing-Key/`, public key embedded in the app). Back up the private key: without it no new config can be published. Rotating it (`--force`) requires shipping a new app build first.
 
 3. **Channel 2 — Signed `.exe` Binary Auto-Update (GitHub Releases):**
    - Add your Tauri Ed25519 private key (`aqu-thesis-toolkit.key`) to your GitHub repository under **Settings → Secrets and variables → Actions** as `TAURI_SIGNING_PRIVATE_KEY` (leave `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` empty if generated with `--ci`).

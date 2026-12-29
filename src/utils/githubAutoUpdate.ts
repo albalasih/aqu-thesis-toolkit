@@ -11,11 +11,18 @@ import {
   UpdateSourceConfigSchema
 } from '../schemas/configSchema';
 import { isTauriDesktop, loadRuntimeConfigJson } from './desktopBridge';
+import {
+  CONFIG_SIGNATURE_FILE,
+  SignedConfigFileName,
+  verifySignedConfigBundle
+} from '../security/configSignature';
 
 const CACHED_CONFIG_STORAGE_KEY = 'aqu_github_synced_config_v1';
 
 export interface CachedGithubConfigBundle {
   syncedAt: string;
+  /** `issuedAt` of the signed manifest that was accepted; used to refuse rollbacks. */
+  signedIssuedAt?: string;
   repoSlug: string;
   rules: RulesConfig;
   faculties: FacultiesConfig;
@@ -59,6 +66,7 @@ export function loadCachedGithubConfig(): CachedGithubConfigBundle | null {
     }
     return {
       syncedAt: parsed.syncedAt,
+      signedIssuedAt: typeof parsed.signedIssuedAt === 'string' ? parsed.signedIssuedAt : undefined,
       repoSlug: parsed.repoSlug,
       rules: RulesConfigSchema.parse(parsed.rules),
       faculties: FacultiesConfigSchema.parse(parsed.faculties),
@@ -87,7 +95,7 @@ export async function loadUpdateSourceConfig(): Promise<UpdateSourceConfig | nul
   }
 }
 
-async function fetchJsonReadOnly(url: string, timeoutMs = 4500, fetchImpl: typeof fetch = fetch): Promise<unknown> {
+async function fetchTextReadOnly(url: string, timeoutMs = 4500, fetchImpl: typeof fetch = fetch): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -100,7 +108,8 @@ async function fetchJsonReadOnly(url: string, timeoutMs = 4500, fetchImpl: typeo
     if (!resp.ok) {
       throw new Error(`HTTP ${resp.status} for ${url}`);
     }
-    return await resp.json();
+    // Read raw text (not resp.json()) so the exact signed bytes can be hashed before parsing.
+    return await resp.text();
   } finally {
     clearTimeout(timer);
   }
@@ -109,13 +118,18 @@ async function fetchJsonReadOnly(url: string, timeoutMs = 4500, fetchImpl: typeo
 /**
  * Channel 1 (Serverless Live Config Sync):
  * Performs strictly read-only GET requests against GitHub Raw / Pages for
- * rules.json, faculties.json, and texts.json, validates all 3 with Zod,
- * and caches them locally for offline use. Never sends any user data.
+ * rules.json, faculties.json, texts.json and config.sig.json, verifies the Ed25519
+ * signature (embedded public key) and per-file SHA-256 hashes, refuses a manifest older
+ * than the one already accepted (rollback), validates all 3 with Zod, and caches them
+ * locally for offline use. Unsigned or tampered files are rejected and the previous
+ * config stays in use. Never sends any user data.
  */
 export async function syncRemoteConfigFromGithub(options?: {
   sourceOverride?: UpdateSourceConfig;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** Test hook: trust this raw base64 Ed25519 public key instead of the embedded one. */
+  publicKeyB64?: string;
 }): Promise<GithubConfigSyncOutcome> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return { status: 'offline', reason: 'Device is offline' };
@@ -135,15 +149,33 @@ export async function syncRemoteConfigFromGithub(options?: {
   const cacheBust = `?t=${Date.now()}`;
 
   try {
-    const [rawRules, rawFaculties, rawTexts] = await Promise.all([
-      fetchJsonReadOnly(`${baseUrl}/rules.json${cacheBust}`, timeoutMs, fetchFn),
-      fetchJsonReadOnly(`${baseUrl}/faculties.json${cacheBust}`, timeoutMs, fetchFn),
-      fetchJsonReadOnly(`${baseUrl}/texts.json${cacheBust}`, timeoutMs, fetchFn)
+    const [rulesText, facultiesText, textsText, signatureText] = await Promise.all([
+      fetchTextReadOnly(`${baseUrl}/rules.json${cacheBust}`, timeoutMs, fetchFn),
+      fetchTextReadOnly(`${baseUrl}/faculties.json${cacheBust}`, timeoutMs, fetchFn),
+      fetchTextReadOnly(`${baseUrl}/texts.json${cacheBust}`, timeoutMs, fetchFn),
+      fetchTextReadOnly(`${baseUrl}/${CONFIG_SIGNATURE_FILE}${cacheBust}`, timeoutMs, fetchFn)
     ]);
 
-    const rules = RulesConfigSchema.parse(rawRules);
-    const faculties = FacultiesConfigSchema.parse(rawFaculties);
-    const texts = TextsConfigSchema.parse(rawTexts);
+    const fileTexts: Record<SignedConfigFileName, string> = {
+      'rules.json': rulesText,
+      'faculties.json': facultiesText,
+      'texts.json': textsText
+    };
+    const verified = options?.publicKeyB64
+      ? await verifySignedConfigBundle(signatureText, fileTexts, options.publicKeyB64)
+      : await verifySignedConfigBundle(signatureText, fileTexts);
+
+    const previous = loadCachedGithubConfig();
+    const previousIssuedMs = previous?.signedIssuedAt ? Date.parse(previous.signedIssuedAt) : NaN;
+    if (Number.isFinite(previousIssuedMs) && verified.issuedAtMs < previousIssuedMs) {
+      throw new Error(
+        `Refusing older signed config (${verified.issuedAt}) than the one already in use (${previous!.signedIssuedAt})`
+      );
+    }
+
+    const rules = RulesConfigSchema.parse(JSON.parse(rulesText));
+    const faculties = FacultiesConfigSchema.parse(JSON.parse(facultiesText));
+    const texts = TextsConfigSchema.parse(JSON.parse(textsText));
 
     const syncedAt = new Date().toISOString();
     const repoSlug = src.customConfigBaseUrl
@@ -154,6 +186,7 @@ export async function syncRemoteConfigFromGithub(options?: {
       try {
         const bundle: CachedGithubConfigBundle = {
           syncedAt,
+          signedIssuedAt: verified.issuedAt,
           repoSlug,
           rules,
           faculties,
