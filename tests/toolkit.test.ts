@@ -18,6 +18,7 @@ import {
   syncRemoteConfigFromGithub
 } from '../src/utils/githubAutoUpdate';
 import { fillThesisTemplate } from '../src/ooxml/templateFiller';
+import { clearStaffSavedConfig, loadStaffSavedConfig, saveStaffSavedConfig } from '../src/utils/staffOverride';
 import { checkThesisDocx } from '../src/ooxml/formatChecker';
 import { applySafeAutoFix } from '../src/ooxml/safeAutoFix';
 import {
@@ -622,5 +623,24 @@ describe('Al-Quds University Master Thesis Formatting Toolkit Suite', () => {
       g.DOMParser = savedParser;
       g.XMLSerializer = savedSerializer;
     }
+  });
+  it('T-22: staff settings saved on this device persist, reject invalid data, and are removed by restore', () => {
+    clearStaffSavedConfig();
+    expect(loadStaffSavedConfig()).toBeNull();
+    const edited = {
+      ...faculties,
+      faculties: faculties.faculties.slice(1).map((f, i) => (i === 0 ? { ...f, nameAr: 'كلية معدّلة' } : f))
+    };
+    saveStaffSavedConfig(rules, edited, texts);
+    const loaded = loadStaffSavedConfig();
+    expect(loaded?.faculties.faculties[0].nameAr).toBe('كلية معدّلة');
+    expect(loaded?.faculties.faculties.length).toBe(faculties.faculties.length - 1);
+
+    localStorage.setItem('aqu_staff_saved_config_v1', JSON.stringify({ savedAt: 'x', rules: {}, faculties: {}, texts: {} }));
+    expect(loadStaffSavedConfig()).toBeNull();
+
+    saveStaffSavedConfig(rules, edited, texts);
+    clearStaffSavedConfig();
+    expect(loadStaffSavedConfig()).toBeNull();
   });
 });

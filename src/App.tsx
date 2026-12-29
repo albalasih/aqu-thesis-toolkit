@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translations, UILang } from './i18n/translations';
 import {
   FacultiesConfig,
@@ -17,8 +17,13 @@ import { StaffConfigScreen } from './components/StaffConfigScreen';
 import { loadRuntimeConfigWithMeta } from './utils/desktopBridge';
 import { applyTheme, getInitialTheme, ThemeMode } from './utils/theme';
 import {
+  clearStaffSavedConfig,
+  loadStaffSavedConfig,
+  saveStaffSavedConfig,
+  StaffSavedConfig
+} from './utils/staffOverride';
+import {
   checkForDesktopExeUpdate,
-  clearCachedGithubConfig,
   DesktopExeUpdateHandle,
   loadCachedGithubConfig,
   syncRemoteConfigFromGithub
@@ -32,9 +37,21 @@ export const App: React.FC = () => {
   const [uiLang, setUiLang] = useState<UILang>('ar');
   const [screen, setScreen] = useState<ActiveScreen>('home');
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
-  const navigate = (s: ActiveScreen) => {
+  const [staffDirty, setStaffDirty] = useState(false);
+  const [pendingScreen, setPendingScreen] = useState<ActiveScreen | null>(null);
+  const goTo = (s: ActiveScreen) => {
     setScreen(s);
+    setPendingScreen(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const navigate = (s: ActiveScreen) => {
+    if (s === screen) return;
+    // Do not silently drop unsaved staff edits
+    if (screen === 'staff' && staffDirty) {
+      setPendingScreen(s);
+      return;
+    }
+    goTo(s);
   };
   const toggleTheme = () => {
     const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
@@ -55,9 +72,15 @@ export const App: React.FC = () => {
     return cached ? cached.texts : TextsConfigSchema.parse(fallbackTextsJson);
   });
 
-  const [rules, setRules] = useState<RulesConfig>(defaultRules);
-  const [faculties, setFaculties] = useState<FacultiesConfig>(defaultFaculties);
-  const [texts, setTexts] = useState<TextsConfig>(defaultTexts);
+  // Settings saved by staff on this device win over the official ones until restored
+  const [staffSaved, setStaffSaved] = useState<StaffSavedConfig | null>(loadStaffSavedConfig);
+  const staffSavedRef = useRef(staffSaved);
+  staffSavedRef.current = staffSaved;
+  const [staffScreenKey, setStaffScreenKey] = useState(0);
+
+  const [rules, setRules] = useState<RulesConfig>(() => staffSaved?.rules ?? defaultRules);
+  const [faculties, setFaculties] = useState<FacultiesConfig>(() => staffSaved?.faculties ?? defaultFaculties);
+  const [texts, setTexts] = useState<TextsConfig>(() => staffSaved?.texts ?? defaultTexts);
   const [configWarning, setConfigWarning] = useState<string>('');
   const [updateNotice, setUpdateNotice] = useState<string>('');
   const [githubSyncedRepo, setGithubSyncedRepo] = useState<string | null>(() => {
@@ -78,6 +101,7 @@ export const App: React.FC = () => {
       setDefaultRules(nextRules);
       setDefaultFaculties(nextFaculties);
       setDefaultTexts(nextTexts);
+      if (staffSavedRef.current) return; // keep the settings staff saved on this device
       setRules(nextRules);
       setFaculties(nextFaculties);
       setTexts(nextTexts);
@@ -220,26 +244,66 @@ export const App: React.FC = () => {
 
         {screen === 'staff' && (
           <StaffConfigScreen
+            key={staffScreenKey}
             uiLang={uiLang}
             rules={rules}
             faculties={faculties}
             texts={texts}
-            onApplyLive={(r, f, tx) => {
+            savedAt={staffSaved?.savedAt ?? null}
+            onDirtyChange={setStaffDirty}
+            onSave={(r, f, tx) => {
+              const saved = saveStaffSavedConfig(r, f, tx);
+              setStaffSaved(saved);
               setRules(r);
               setFaculties(f);
               setTexts(tx);
             }}
             onResetDefaults={() => {
-              clearCachedGithubConfig();
-              const bundledR = RulesConfigSchema.parse(fallbackRulesJson);
-              const bundledF = FacultiesConfigSchema.parse(fallbackFacultiesJson);
-              const bundledT = TextsConfigSchema.parse(fallbackTextsJson);
-              applySyncedConfigs(bundledR, bundledF, bundledT);
-              setGithubSyncedRepo(null);
+              clearStaffSavedConfig();
+              setStaffSaved(null);
+              setRules(defaultRules);
+              setFaculties(defaultFaculties);
+              setTexts(defaultTexts);
+              setStaffDirty(false);
+              setStaffScreenKey((k) => k + 1); // remount so every draft field shows the original values
             }}
           />
         )}
       </main>
+
+      {pendingScreen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm no-print"
+        >
+          <div className="card max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h3 className="text-lg font-extrabold text-ink">
+              {uiLang === 'ar' ? 'لديك تغييرات غير محفوظة' : 'You have unsaved changes'}
+            </h3>
+            <p className="text-sm text-muted leading-relaxed">
+              {uiLang === 'ar'
+                ? 'إذا غادرت هذه الشاشة الآن ستضيع التعديلات التي لم تحفظها.'
+                : 'If you leave this screen now, the edits you have not saved will be lost.'}
+            </p>
+            <div className="flex flex-wrap gap-2 justify-end">
+              <button type="button" className="btn btn-ghost" onClick={() => setPendingScreen(null)}>
+                {uiLang === 'ar' ? 'البقاء والحفظ' : 'Stay and save'}
+              </button>
+              <button
+                type="button"
+                className="btn bg-[#b91c1c] hover:bg-[#991b1b] text-white"
+                onClick={() => {
+                  setStaffDirty(false);
+                  goTo(pendingScreen);
+                }}
+              >
+                {uiLang === 'ar' ? 'المغادرة بدون حفظ' : 'Leave without saving'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer uiLang={uiLang} rules={rules} texts={texts} githubSyncedRepo={githubSyncedRepo} />
     </div>

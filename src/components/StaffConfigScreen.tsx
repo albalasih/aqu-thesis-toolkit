@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   AlertCircle,
@@ -31,8 +31,11 @@ interface StaffConfigScreenProps {
   rules: RulesConfig;
   faculties: FacultiesConfig;
   texts: TextsConfig;
-  onApplyLive: (nextRules: RulesConfig, nextFaculties: FacultiesConfig, nextTexts: TextsConfig) => void;
+  /** When the settings in use were saved on this device by staff (null = official settings). */
+  savedAt: string | null;
+  onSave: (nextRules: RulesConfig, nextFaculties: FacultiesConfig, nextTexts: TextsConfig) => void;
   onResetDefaults: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
 export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
@@ -40,8 +43,10 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
   rules,
   faculties,
   texts,
-  onApplyLive,
-  onResetDefaults
+  savedAt,
+  onSave,
+  onResetDefaults,
+  onDirtyChange
 }) => {
   const t = translations[uiLang];
   const isRtl = uiLang === 'ar';
@@ -59,6 +64,26 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
   const [draftRules, setDraftRules] = useState<RulesConfig>(rules);
   const [draftTexts, setDraftTexts] = useState<TextsConfig>(texts);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  // Unsaved = drafts differ from the settings currently in use
+  const isDirty =
+    JSON.stringify(draftFaculties) !== JSON.stringify(faculties) ||
+    JSON.stringify(draftRules) !== JSON.stringify(rules) ||
+    JSON.stringify(draftTexts) !== JSON.stringify(texts);
+
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
 
   const validateAll = (): { ok: boolean; errors: string[] } => {
     const errs: string[] = [];
@@ -89,22 +114,36 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
     });
   };
 
-  const handleApplySession = () => {
+  const handleSave = () => {
     const v = validateAll();
     if (!v.ok) {
       setStatusMsg({
         ok: false,
-        text: isRtl ? 'يرجى تصحيح أخطاء التحقق أولاً.' : 'Please fix validation errors before applying.'
+        text: isRtl ? 'يرجى تصحيح أخطاء التحقق أولاً.' : 'Please fix validation errors before saving.'
       });
       return;
     }
-    onApplyLive(draftRules, draftFaculties, draftTexts);
-    setStatusMsg({
-      ok: true,
-      text: isRtl
-        ? 'تم تطبيق التحديثات فوراً في هذه الجلسة! يمكنك الآن تجربتها في النموذج أو أداة الفحص.'
-        : 'Changes applied live in this browser session! Test them immediately in the Form or Checker.'
-    });
+    try {
+      onSave(draftRules, draftFaculties, draftTexts);
+      setStatusMsg({
+        ok: true,
+        text: isRtl
+          ? 'تم حفظ التغييرات على هذا الجهاز وتطبيقها فوراً، وستبقى بعد إغلاق البرنامج. لنشرها لجميع الطلبة صدّر الملف وأرسله لمسؤول الأداة.'
+          : 'Changes saved on this device and applied now; they persist after closing the app. To publish to all students, export the file and send it to the administrator.'
+      });
+    } catch {
+      setStatusMsg({
+        ok: false,
+        text: isRtl ? 'تعذر حفظ التغييرات على هذا الجهاز.' : 'Could not save changes on this device.'
+      });
+    }
+  };
+
+  const handleDiscard = () => {
+    setDraftFaculties(faculties);
+    setDraftRules(rules);
+    setDraftTexts(texts);
+    setStatusMsg(null);
   };
 
   const handleExportAll = () => {
@@ -188,11 +227,30 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
             <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
           )}
           <div className="min-w-0">
-            <div className="font-bold text-ink">
+            <div className="font-bold text-ink flex flex-wrap items-center gap-2">
+              {validation.ok && isDirty && (
+                <span className="chip bg-amber-50 text-amber-800 border border-amber-200">
+                  {isRtl ? 'تغييرات غير محفوظة' : 'Unsaved changes'}
+                </span>
+              )}
+              {validation.ok && !isDirty && savedAt && (
+                <span className="chip bg-sky-50 text-navy border border-sky-200">
+                  {isRtl ? 'محفوظة على هذا الجهاز' : 'Saved on this device'} •{' '}
+                  {new Date(savedAt).toLocaleString(isRtl ? 'ar-EG-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+                </span>
+              )}
               {validation.ok
-                ? isRtl
-                  ? 'جميع الحقول سليمة وجاهزة للتصدير'
-                  : 'All fields are valid and ready to export'
+                ? isDirty
+                  ? isRtl
+                    ? 'الحقول سليمة — اضغط «حفظ التغييرات» لاعتمادها'
+                    : 'Fields are valid — press “Save changes” to keep them'
+                  : savedAt
+                  ? isRtl
+                    ? 'تُستخدم إعدادات معدّلة محفوظة على هذا الجهاز'
+                    : 'Using edited settings saved on this device'
+                  : isRtl
+                  ? 'تُستخدم الإعدادات الرسمية المعتمدة'
+                  : 'Using the official settings'
                 : isRtl
                 ? `يوجد ${validation.errors.length} خطأ في البيانات المدخلة:`
                 : `${validation.errors.length} validation error(s):`}
@@ -208,37 +266,63 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              onResetDefaults();
-              setStatusMsg(null);
-            }}
-            className="btn btn-ghost px-3 py-2 text-xs sm:text-sm"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>{t.resetDefaultsBtn}</span>
-          </button>
-          <button
-            type="button"
-            disabled={!validation.ok}
-            onClick={handleApplySession}
-            className="btn btn-dark px-3.5 py-2 text-xs sm:text-sm"
-          >
-            <Save className="w-4 h-4 text-gold" />
-            <span>{t.applySessionBtn}</span>
-          </button>
+          {confirmReset ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5">
+              <span className="text-xs sm:text-sm font-bold text-ink">
+                {isRtl ? 'سيتم حذف كل التعديلات والعودة للإعدادات الرسمية. متأكد؟' : 'All edits will be removed and official settings restored. Sure?'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmReset(false);
+                  setStatusMsg(null);
+                  onResetDefaults();
+                }}
+                className="btn bg-[#b91c1c] hover:bg-[#991b1b] text-white px-3 py-1.5 text-xs sm:text-sm"
+              >
+                {isRtl ? 'نعم، استعد' : 'Yes, restore'}
+              </button>
+              <button type="button" onClick={() => setConfirmReset(false)} className="btn btn-ghost px-3 py-1.5 text-xs sm:text-sm">
+                {isRtl ? 'إلغاء' : 'Cancel'}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!savedAt && !isDirty}
+              onClick={() => setConfirmReset(true)}
+              className="btn btn-ghost px-3 py-2 text-xs sm:text-sm"
+              title={isRtl ? 'العودة إلى الإعدادات الرسمية المعتمدة' : 'Return to the official settings'}
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>{t.resetDefaultsBtn}</span>
+            </button>
+          )}
+          {isDirty && (
+            <button type="button" onClick={handleDiscard} className="btn btn-ghost px-3 py-2 text-xs sm:text-sm">
+              <span>{isRtl ? 'تجاهل التعديلات' : 'Discard edits'}</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={!validation.ok}
             onClick={handleExportAll}
-            className="btn btn-primary px-3.5 py-2 text-xs sm:text-sm"
+            className="btn btn-dark px-3.5 py-2 text-xs sm:text-sm"
             title={exportLabel}
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4 text-gold" />
             <span>
               {isRtl ? 'تصدير' : 'Export'} <span dir="ltr">{exportLabel}</span>
             </span>
+          </button>
+          <button
+            type="button"
+            disabled={!validation.ok || !isDirty}
+            onClick={handleSave}
+            className="btn btn-primary px-4 py-2 text-xs sm:text-sm"
+          >
+            <Save className="w-4 h-4" />
+            <span>{isRtl ? 'حفظ التغييرات' : 'Save changes'}</span>
           </button>
         </div>
       </div>
