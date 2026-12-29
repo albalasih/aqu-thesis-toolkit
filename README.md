@@ -19,6 +19,13 @@ npm test
 npm run dev
 ```
 
+## macOS Users (no Mac needed to build)
+
+1. **Web version (recommended, nothing to install):** once GitHub Pages is enabled (**Settings → Pages → Source: GitHub Actions**), every push to `main` publishes the toolkit to `https://<owner>.github.io/<repo>/`. It works in Safari and Chrome on any Mac; files are processed locally in the browser.
+2. **Desktop app (.dmg):** every version tag also builds a universal (Intel + Apple Silicon) `.dmg` on GitHub's macOS runners and adds it to the same GitHub Release, with signed auto-updates.
+   - The app is ad-hoc signed but **not notarized** (that needs a paid Apple Developer account). On first launch: right-click the app → **Open** → **Open**. On macOS 15+, try opening it once, then **System Settings → Privacy & Security → Open Anyway**.
+3. *Simplified Arabic* is not installed on macOS by default; files still carry the correct font and print correctly from Windows.
+
 ## Production Build & Static Hosting
 
 ```bash

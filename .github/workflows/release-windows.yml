@@ -1,4 +1,4 @@
-name: Release Signed Windows App & Auto-Updater
+name: Release Signed Windows & macOS Apps & Auto-Updater
 
 on:
   push:
@@ -60,9 +60,16 @@ jobs:
           releaseName: 'AQU Thesis Formatting Toolkit v__VERSION__'
           releaseBody: |
             ### Al-Quds University — Master's Thesis Formatting Toolkit (v__VERSION__)
-            - **Auto-updating Windows Installer:** Download `AQU-Thesis-Toolkit_${{ env.RELEASE_VER }}_x64-setup.exe` (supports automatic one-click updates).
-            - **Portable Single File:** Download `AQU-Thesis-Toolkit.exe` (runs immediately with zero installation).
-            - **Privacy:** 100% offline/local `.docx` processing; zero student files are ever uploaded.
+            **Windows**
+            - **Auto-updating installer:** `AQU-Thesis-Toolkit_${{ env.RELEASE_VER }}_x64-setup.exe` (supports automatic one-click updates).
+            - **Portable single file:** `AQU-Thesis-Toolkit.exe` (runs immediately with zero installation).
+
+            **macOS (Intel & Apple Silicon)**
+            - Download `AQU-Thesis-Toolkit_${{ env.RELEASE_VER }}_universal.dmg`, open it and drag the app to Applications.
+            - First launch only: the app is not notarized by Apple. Right-click the app → **Open** → **Open**. On macOS 15+: try to open it once, then System Settings → Privacy & Security → **Open Anyway**.
+            - No installation? Use the web version in Safari/Chrome instead.
+
+            **Privacy:** 100% offline/local `.docx` processing; zero student files are ever uploaded.
           releaseDraft: false
           prerelease: false
 
@@ -74,3 +81,54 @@ jobs:
           if [ -f "src-tauri/target/release/AQU-Thesis-Toolkit.exe" ]; then
             gh release upload "v${RELEASE_VER}" "src-tauri/target/release/AQU-Thesis-Toolkit.exe#AQU-Thesis-Toolkit.exe" --clobber
           fi
+
+  release-macos:
+    # Runs after Windows so both jobs update the same release and latest.json one at a time
+    needs: release-windows
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Rust stable toolchain (Intel + Apple Silicon)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Stamp GitHub repository coordinates & release version
+        shell: bash
+        run: |
+          RAW_TAG="${{ github.event.inputs.version_tag || github.ref_name }}"
+          CLEAN_VER="${RAW_TAG#v}"
+          echo "RELEASE_VER=${CLEAN_VER}" >> "$GITHUB_ENV"
+          node scripts/set-github-repo.mjs "${{ github.repository }}" "${CLEAN_VER}"
+
+      - name: Run template verification & Vitest unit suite
+        run: npm test
+
+      - name: Build universal macOS app (.dmg + signed updater bundle) & add to the release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'AQU Thesis Formatting Toolkit v__VERSION__'
+          releaseDraft: false
+          prerelease: false
+          args: --target universal-apple-darwin --bundles app,dmg
