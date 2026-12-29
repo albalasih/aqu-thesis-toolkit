@@ -6,7 +6,14 @@ import {
   Plus,
   Trash2,
   RotateCcw,
-  Save
+  Save,
+  Settings2,
+  Building2,
+  Ruler,
+  FileText,
+  Search,
+  Send,
+  ShieldCheck
 } from 'lucide-react';
 import { UILang, translations } from '../i18n/translations';
 import {
@@ -38,6 +45,14 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
 }) => {
   const t = translations[uiLang];
   const isRtl = uiLang === 'ar';
+  const [facultyQuery, setFacultyQuery] = useState('');
+  const matchesFacultyQuery = (fac: FacultiesConfig['faculties'][number]): boolean => {
+    const q = facultyQuery.trim().toLowerCase();
+    if (!q) return true;
+    return [fac.nameAr, fac.nameEn, ...fac.programs.flatMap((pr) => [pr.nameAr, pr.nameEn])].some((v) =>
+      v.toLowerCase().includes(q)
+    );
+  };
 
   const [tab, setTab] = useState<'faculties' | 'rules' | 'texts'>('faculties');
   const [draftFaculties, setDraftFaculties] = useState<FacultiesConfig>(faculties);
@@ -106,37 +121,78 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
     });
   };
 
+  const exportLabel =
+    tab === 'faculties' ? 'faculties.json' : tab === 'rules' ? 'rules.json' : 'texts.json';
+
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-line space-y-2">
-        <h2 className="text-xl font-extrabold text-ink">{t.staffHeading}</h2>
-        <p className="text-xs sm:text-sm text-muted">{t.staffSub}</p>
-        <div className="mt-3 p-3 rounded-lg bg-paper border border-line text-xs text-ink-2">
-          <span className="font-bold text-navy">{t.staffGithubGuideTitle}: </span>
-          <span>{t.staffGithubGuideDesc}</span>
+      {/* Header */}
+      <section className="card p-6 sm:p-8 space-y-5">
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 rounded-xl bg-ink text-gold flex items-center justify-center shrink-0">
+            <Settings2 className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-2xl font-extrabold text-ink">{t.staffHeading}</h2>
+            <p className="text-sm text-muted leading-relaxed">{t.staffSub}</p>
+          </div>
         </div>
-      </div>
 
-      {/* Live Schema Validation Banner */}
+        {/* Publishing workflow */}
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {[
+            {
+              icon: <Download className="w-4 h-4" />,
+              title: isRtl ? 'عدّل وصدّر الملف' : 'Edit & export',
+              desc: isRtl ? 'عدّل البيانات هنا ثم حمّل ملف JSON.' : 'Edit the data here, then download the JSON file.'
+            },
+            {
+              icon: <Send className="w-4 h-4" />,
+              title: isRtl ? 'أرسله لمسؤول الأداة' : 'Send to the administrator',
+              desc: isRtl ? 'يوقّع الملف رقمياً ويرفعه إلى GitHub.' : 'They sign the file and push it to GitHub.'
+            },
+            {
+              icon: <ShieldCheck className="w-4 h-4" />,
+              title: isRtl ? 'يصل لجميع الطلبة' : 'Reaches every student',
+              desc: isRtl
+                ? 'تتحقق كل نسخة من التوقيع قبل اعتماد التحديث.'
+                : 'Each installed copy verifies the signature first.'
+            }
+          ].map((st, i) => (
+            <li key={i} className="rounded-xl bg-paper p-4 flex gap-3">
+              <span className="w-8 h-8 rounded-full bg-gold text-ink flex items-center justify-center shrink-0 font-extrabold text-sm">
+                {i + 1}
+              </span>
+              <div>
+                <div className="font-extrabold text-sm text-ink flex items-center gap-1.5">
+                  <span className="text-gold-600">{st.icon}</span>
+                  {st.title}
+                </div>
+                <p className="text-xs text-muted mt-0.5 leading-relaxed">{st.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Sticky action bar: validation + actions */}
       <div
-        className={`rounded-xl p-4 border flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm ${
-          validation.ok
-            ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-            : 'bg-red-50 border-red-300 text-red-900'
+        className={`sticky top-[124px] 2xl:top-[76px] z-30 rounded-2xl p-3 sm:p-4 border flex flex-wrap items-center justify-between gap-3 text-sm shadow-sm backdrop-blur ${
+          validation.ok ? 'bg-surface/95 border-line' : 'bg-red-50 border-red-300 text-red-900'
         }`}
       >
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2 min-w-0">
           {validation.ok ? (
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
           ) : (
             <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
           )}
-          <div>
-            <div className="font-bold">
+          <div className="min-w-0">
+            <div className="font-bold text-ink">
               {validation.ok
                 ? isRtl
-                  ? 'التحقق التلقائي (Zod Schema): جميع الحقول سليمة وجاهزة للنشر'
-                  : 'Schema Validation Passed: 0 errors, all bilingual fields valid'
+                  ? 'جميع الحقول سليمة وجاهزة للتصدير'
+                  : 'All fields are valid and ready to export'
                 : isRtl
                 ? `يوجد ${validation.errors.length} خطأ في البيانات المدخلة:`
                 : `${validation.errors.length} validation error(s):`}
@@ -154,9 +210,20 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => {
+              onResetDefaults();
+              setStatusMsg(null);
+            }}
+            className="btn btn-ghost px-3 py-2 text-xs sm:text-sm"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>{t.resetDefaultsBtn}</span>
+          </button>
+          <button
+            type="button"
             disabled={!validation.ok}
             onClick={handleApplySession}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink text-white font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+            className="btn btn-dark px-3.5 py-2 text-xs sm:text-sm"
           >
             <Save className="w-4 h-4 text-gold" />
             <span>{t.applySessionBtn}</span>
@@ -165,29 +232,22 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
             type="button"
             disabled={!validation.ok}
             onClick={handleExportAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gold text-ink font-extrabold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+            className="btn btn-primary px-3.5 py-2 text-xs sm:text-sm"
+            title={exportLabel}
           >
             <Download className="w-4 h-4" />
-            <span>{t.exportJsonBtn}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onResetDefaults();
-              setStatusMsg(null);
-            }}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-white border border-line text-xs font-semibold cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{t.resetDefaultsBtn}</span>
+            <span>
+              {isRtl ? 'تصدير' : 'Export'} <span dir="ltr">{exportLabel}</span>
+            </span>
           </button>
         </div>
       </div>
 
       {statusMsg && (
         <div
-          className={`p-3.5 rounded-lg text-xs sm:text-sm font-semibold border ${
-            statusMsg.ok ? 'bg-sky-50 border-sky-300 text-sky-900' : 'bg-red-50 border-red-300 text-red-900'
+          role="status"
+          className={`p-3.5 rounded-xl text-sm font-semibold border ${
+            statusMsg.ok ? 'bg-sky-50 border-sky-200 text-ink' : 'bg-red-50 border-red-300 text-red-900'
           }`}
         >
           {statusMsg.text}
@@ -195,22 +255,25 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="inline-flex flex-wrap gap-1 p-1 rounded-2xl bg-surface border border-line" role="tablist">
         {(
           [
-            ['faculties', t.tabFaculties],
-            ['rules', t.tabRules],
-            ['texts', t.tabTexts]
+            ['faculties', t.tabFaculties, <Building2 key="i" className="w-4 h-4" />],
+            ['rules', t.tabRules, <Ruler key="i" className="w-4 h-4" />],
+            ['texts', t.tabTexts, <FileText key="i" className="w-4 h-4" />]
           ] as const
-        ).map(([id, label]) => (
+        ).map(([id, label, icon]) => (
           <button
             key={id}
             type="button"
+            role="tab"
+            aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold cursor-pointer ${
-              tab === id ? 'bg-ink text-gold' : 'bg-white border border-line text-ink-2'
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer transition-all ${
+              tab === id ? 'bg-ink text-paper shadow-sm' : 'text-ink-2 hover:bg-paper'
             }`}
           >
+            <span className={tab === id ? 'text-gold' : 'text-muted'}>{icon}</span>
             {label}
           </button>
         ))}
@@ -244,14 +307,25 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                 ]
               }))
             }
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-white text-xs sm:text-sm font-bold cursor-pointer"
+            className="btn btn-dark"
           >
             <Plus className="w-4 h-4 text-gold" />
             <span>{t.addFacultyBtn}</span>
           </button>
 
-          {draftFaculties.faculties.map((fac, fIdx) => (
-            <div key={fac.id} className="bg-white rounded-xl p-5 border border-line shadow-sm space-y-3">
+          <label className="relative block max-w-md">
+            <Search className="w-4 h-4 text-muted absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+            <input
+              type="search"
+              value={facultyQuery}
+              onChange={(e) => setFacultyQuery(e.target.value)}
+              placeholder={isRtl ? 'ابحث عن كلية أو برنامج…' : 'Search faculties or programs…'}
+              className="w-full ps-9 pe-3 py-2.5 border text-sm"
+            />
+          </label>
+
+          {draftFaculties.faculties.map((fac, fIdx) => !matchesFacultyQuery(fac) ? null : (
+            <div key={fac.id} className="card p-5 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
                 <input
                   dir="rtl"
@@ -264,7 +338,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                       return { ...prev, faculties: list };
                     });
                   }}
-                  className="sm:col-span-5 px-3 py-2 rounded border border-line font-bold text-sm"
+                  className="sm:col-span-5 px-3 py-2 rounded-xl border border-line font-bold text-sm"
                   placeholder="اسم الكلية بالعربية"
                 />
                 <input
@@ -278,7 +352,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                       return { ...prev, faculties: list };
                     });
                   }}
-                  className="sm:col-span-6 px-3 py-2 rounded border border-line font-bold text-sm"
+                  className="sm:col-span-6 px-3 py-2 rounded-xl border border-line font-bold text-sm"
                   placeholder="Faculty Name (EN)"
                 />
                 <button
@@ -313,7 +387,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                           return { ...prev, faculties: list };
                         });
                       }}
-                      className="sm:col-span-4 px-2.5 py-1.5 rounded border border-line"
+                      className="sm:col-span-4 px-2.5 py-1.5 rounded-xl border border-line"
                     />
                     <input
                       dir="ltr"
@@ -328,7 +402,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                           return { ...prev, faculties: list };
                         });
                       }}
-                      className="sm:col-span-5 px-2.5 py-1.5 rounded border border-line"
+                      className="sm:col-span-5 px-2.5 py-1.5 rounded-xl border border-line"
                     />
                     <input
                       dir="ltr"
@@ -343,7 +417,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                           return { ...prev, faculties: list };
                         });
                       }}
-                      className="sm:col-span-2 px-2.5 py-1.5 rounded border border-line"
+                      className="sm:col-span-2 px-2.5 py-1.5 rounded-xl border border-line"
                     />
                     <button
                       type="button"
@@ -397,13 +471,13 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
 
       {/* Tab 2: Formatting Rules */}
       {tab === 'rules' && (
-        <div className="bg-white rounded-xl p-6 border border-line shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+        <div className="card p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
           <div>
             <label className="block font-bold mb-1">Guide Version</label>
             <input
               value={draftRules.guideVersion}
               onChange={(e) => setDraftRules((r) => ({ ...r, guideVersion: e.target.value }))}
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -412,7 +486,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
               type="number"
               value={draftRules.maxBodyPages}
               onChange={(e) => setDraftRules((r) => ({ ...r, maxBodyPages: Number(e.target.value) }))}
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -422,7 +496,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
               onChange={(e) =>
                 setDraftRules((r) => ({ ...r, shared: { ...r.shared, apaEdition: e.target.value } }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
 
@@ -440,7 +514,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -457,7 +531,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -475,7 +549,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
 
@@ -493,7 +567,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -510,7 +584,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -528,7 +602,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
 
@@ -543,7 +617,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   shared: { ...r.shared, abstractMinWords: Number(e.target.value) }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -557,7 +631,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   shared: { ...r.shared, abstractTargetMaxWords: Number(e.target.value) }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -571,7 +645,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
                   shared: { ...r.shared, abstractHardMaxWords: Number(e.target.value) }
                 }))
               }
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
         </div>
@@ -579,14 +653,14 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
 
       {/* Tab 3: Official Texts */}
       {tab === 'texts' && (
-        <div className="bg-white rounded-xl p-6 border border-line shadow-sm space-y-4 text-xs sm:text-sm">
+        <div className="card p-6 space-y-4 text-xs sm:text-sm">
           <div>
             <label className="block font-bold mb-1">Deanship Support Email</label>
             <input
               dir="ltr"
               value={draftTexts.supportEmail}
               onChange={(e) => setDraftTexts((x) => ({ ...x, supportEmail: e.target.value }))}
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -596,7 +670,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
               rows={3}
               value={draftTexts.declarationArMale}
               onChange={(e) => setDraftTexts((x) => ({ ...x, declarationArMale: e.target.value }))}
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -606,7 +680,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
               rows={3}
               value={draftTexts.declarationArFemale}
               onChange={(e) => setDraftTexts((x) => ({ ...x, declarationArFemale: e.target.value }))}
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
           <div>
@@ -616,7 +690,7 @@ export const StaffConfigScreen: React.FC<StaffConfigScreenProps> = ({
               rows={3}
               value={draftTexts.declarationEn}
               onChange={(e) => setDraftTexts((x) => ({ ...x, declarationEn: e.target.value }))}
-              className="w-full px-3 py-2 rounded border border-line"
+              className="w-full px-3 py-2 rounded-xl border border-line"
             />
           </div>
         </div>

@@ -15,6 +15,7 @@ import { ThesisWizard } from './components/ThesisWizard';
 import { CheckerScreen } from './components/CheckerScreen';
 import { StaffConfigScreen } from './components/StaffConfigScreen';
 import { loadRuntimeConfigWithMeta } from './utils/desktopBridge';
+import { applyTheme, getInitialTheme, ThemeMode } from './utils/theme';
 import {
   checkForDesktopExeUpdate,
   clearCachedGithubConfig,
@@ -30,6 +31,16 @@ import fallbackTextsJson from '../public/config/texts.json';
 export const App: React.FC = () => {
   const [uiLang, setUiLang] = useState<UILang>('ar');
   const [screen, setScreen] = useState<ActiveScreen>('home');
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const navigate = (s: ActiveScreen) => {
+    setScreen(s);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next, true);
+  };
 
   const [defaultRules, setDefaultRules] = useState<RulesConfig>(() => {
     const cached = loadCachedGithubConfig();
@@ -160,8 +171,10 @@ export const App: React.FC = () => {
       <Header
         uiLang={uiLang}
         onToggleLang={() => setUiLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         activeScreen={screen}
-        onNavigate={setScreen}
+        onNavigate={navigate}
         rules={rules}
         texts={texts}
         githubSyncedRepo={githubSyncedRepo}
@@ -191,7 +204,7 @@ export const App: React.FC = () => {
         )}
 
         {screen === 'home' && (
-          <HomeScreen uiLang={uiLang} onNavigate={setScreen} rules={rules} texts={texts} />
+          <HomeScreen uiLang={uiLang} onNavigate={navigate} rules={rules} texts={texts} />
         )}
 
         {screen === 'create' && (
@@ -199,7 +212,7 @@ export const App: React.FC = () => {
             uiLang={uiLang}
             facultiesCfg={faculties}
             textsCfg={texts}
-            onGoToChecker={() => setScreen('checker')}
+            onGoToChecker={() => navigate('checker')}
           />
         )}
 

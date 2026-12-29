@@ -9,6 +9,10 @@ import '@fontsource/lato/700.css';
 import '@fontsource/lato/900.css';
 import { App } from './App';
 import './index.css';
+import { applyTheme, getInitialTheme } from './utils/theme';
+
+// Apply the theme before the first paint to avoid a light flash in dark mode
+applyTheme(getInitialTheme());
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

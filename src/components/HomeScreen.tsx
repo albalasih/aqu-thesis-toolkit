@@ -97,7 +97,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ uiLang, onNavigate, rule
     <div className="space-y-10">
       {/* Hero */}
       <section className="card relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-gold-50 via-white to-white" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-br from-gold-50 via-surface to-surface" aria-hidden />
         <div
           className="absolute -top-24 -end-24 w-80 h-80 rounded-full bg-gold/10 blur-3xl"
           aria-hidden
@@ -130,13 +130,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ uiLang, onNavigate, rule
           <div className="lg:col-span-2 hidden sm:flex justify-center">
             <div className="relative w-64 h-64">
               <div className="absolute inset-0 rounded-full border-2 border-dashed border-gold/40" />
-              <div className="absolute inset-6 rounded-full bg-white shadow-xl flex items-center justify-center">
+              <div className="absolute inset-6 rounded-full bg-white shadow-xl ring-1 ring-line flex items-center justify-center">
                 <img src="./assets/aqu-seal-tight.png" alt="" className="w-32 h-32 object-contain" />
               </div>
-              <span dir="ltr" className="chip absolute top-4 -start-6 bg-white shadow-md border border-line text-ink">
+              <span dir="ltr" className="chip absolute top-4 -start-6 bg-surface shadow-md border border-line text-ink">
                 A4 • {rules.arabic.marginsCm.right.toFixed(1)} cm
               </span>
-              <span dir="ltr" className="chip absolute bottom-10 -end-8 bg-white shadow-md border border-line text-ink">
+              <span dir="ltr" className="chip absolute bottom-10 -end-8 bg-surface shadow-md border border-line text-ink">
                 Simplified Arabic {rules.arabic.sizesPt.body}
               </span>
               <span className="chip absolute -bottom-2 start-6 bg-emerald-50 shadow-md border border-emerald-200 text-emerald-800">
@@ -155,7 +155,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ uiLang, onNavigate, rule
             <li key={i} className="card p-5 flex gap-4">
               <div className="relative shrink-0">
                 <div className="w-11 h-11 rounded-xl bg-ink text-gold flex items-center justify-center">{s.icon}</div>
-                <span className="absolute -top-2 -end-2 w-6 h-6 rounded-full bg-gold text-ink text-xs font-extrabold flex items-center justify-center ring-2 ring-white">
+                <span className="absolute -top-2 -end-2 w-6 h-6 rounded-full bg-gold text-ink text-xs font-extrabold flex items-center justify-center ring-2 ring-surface">
                   {i + 1}
                 </span>
               </div>

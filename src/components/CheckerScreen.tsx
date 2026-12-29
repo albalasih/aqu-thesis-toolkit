@@ -325,7 +325,7 @@ export const CheckerScreen: React.FC<CheckerScreenProps> = ({ uiLang, rules }) =
                   style={{ background: `conic-gradient(${scoreColor} ${score * 3.6}deg, #e3e6ea 0deg)` }}
                   aria-label={`${score}%`}
                 >
-                  <div className="absolute inset-2.5 rounded-full bg-white flex flex-col items-center justify-center">
+                  <div className="absolute inset-2.5 rounded-full bg-surface flex flex-col items-center justify-center">
                     <span className="text-2xl font-extrabold" style={{ color: scoreColor }}>
                       {score}%
                     </span>
@@ -408,7 +408,7 @@ export const CheckerScreen: React.FC<CheckerScreenProps> = ({ uiLang, rules }) =
                 <label
                   key={key}
                   className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
-                    fixOpts[key] ? 'border-gold/60 bg-gold-50' : 'border-line bg-white hover:border-gold/40'
+                    fixOpts[key] ? 'border-gold/60 bg-gold-50' : 'border-line bg-surface hover:border-gold/40'
                   }`}
                 >
                   <input
@@ -490,7 +490,7 @@ export const CheckerScreen: React.FC<CheckerScreenProps> = ({ uiLang, rules }) =
                 aria-selected={filter === mode}
                 onClick={() => setFilter(mode)}
                 className={`px-4 py-2 rounded-full text-sm font-bold cursor-pointer transition-all ${
-                  filter === mode ? 'bg-ink text-white' : 'bg-white border border-line text-ink-2 hover:border-gold'
+                  filter === mode ? 'bg-ink text-paper' : 'bg-surface border border-line text-ink-2 hover:border-gold'
                 }`}
               >
                 {label}

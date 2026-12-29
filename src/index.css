@@ -11,13 +11,62 @@
   --color-maroon: #89191c;
   --color-navy: #11527a;
   --color-paper: #f5f6f8;
+  --color-surface: #ffffff;
   --color-line: #e3e6ea;
   --color-muted: #6b748b;
 }
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Dark theme: re-map the same tokens (and the light status tints) so every screen follows. */
+.dark {
+  color-scheme: dark;
+  --color-ink: #e9ebf1;
+  --color-ink-2: #c4c8d3;
+  --color-paper: #0f1117;
+  --color-surface: #181b23;
+  --color-line: #2b303b;
+  --color-muted: #9aa0b0;
+  --color-gold-50: #251f10;
+  --color-gold-100: #352b11;
+  --color-navy: #7cc0ea;
+  --color-maroon: #f08080;
+
+  --color-red-50: #2a1417;
+  --color-red-100: #3a1a1e;
+  --color-red-200: #5a2329;
+  --color-red-300: #7a2d34;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+
+  --color-amber-50: #271e0c;
+  --color-amber-100: #36290f;
+  --color-amber-200: #5a4314;
+  --color-amber-300: #7a5a18;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+
+  --color-emerald-50: #0f241c;
+  --color-emerald-100: #133126;
+  --color-emerald-200: #1d4a39;
+  --color-emerald-300: #276a50;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+
+  --color-sky-50: #0e2030;
+  --color-sky-100: #12293d;
+  --color-sky-200: #1b3d5a;
+}
+
 @layer components {
   .card {
-    @apply bg-white rounded-2xl border border-line shadow-[0_1px_2px_rgba(16,24,40,0.04),0_1px_3px_rgba(16,24,40,0.06)];
+    @apply bg-surface rounded-2xl border border-line shadow-[0_1px_2px_rgba(16,24,40,0.04),0_1px_3px_rgba(16,24,40,0.06)];
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all cursor-pointer select-none
@@ -27,10 +76,10 @@
     @apply bg-gold text-ink hover:bg-gold-600 shadow-sm;
   }
   .btn-dark {
-    @apply bg-ink text-white hover:bg-ink-2 shadow-sm;
+    @apply bg-ink text-paper hover:bg-ink-2 shadow-sm;
   }
   .btn-ghost {
-    @apply bg-white text-ink border border-line hover:border-gold hover:bg-gold-50;
+    @apply bg-surface text-ink border border-line hover:border-gold hover:bg-gold-50;
   }
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold;
@@ -66,7 +115,48 @@ html[dir="ltr"] body {
   font-family: 'Times New Roman', Georgia, serif;
 }
 
+@layer base {
+  html {
+    transition: background-color 0.2s ease;
+  }
+  /* Consistent, theme-aware form fields across all screens */
+  main input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']),
+  main select,
+  main textarea {
+    background-color: var(--color-surface);
+    border-color: var(--color-line);
+    color: var(--color-ink);
+    border-radius: 0.75rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  main input::placeholder,
+  main textarea::placeholder {
+    color: var(--color-muted);
+    opacity: 0.7;
+  }
+  main input:not([type='checkbox']):not([type='radio']):hover,
+  main select:hover,
+  main textarea:hover {
+    border-color: color-mix(in srgb, var(--color-gold) 45%, var(--color-line));
+  }
+  main input:not([type='checkbox']):not([type='radio']):focus,
+  main select:focus,
+  main textarea:focus {
+    outline: none;
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold) 25%, transparent);
+  }
+}
+
 @media print {
+  :root.dark {
+    --color-ink: #23252f;
+    --color-ink-2: #363845;
+    --color-paper: #ffffff;
+    --color-surface: #ffffff;
+    --color-line: #cccccc;
+    --color-muted: #555555;
+  }
   .no-print {
     display: none !important;
   }

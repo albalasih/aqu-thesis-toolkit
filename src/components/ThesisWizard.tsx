@@ -225,8 +225,14 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
   };
 
   const handleNext = () => {
-    if (!validateCurrentStep(step)) return;
-    if (step < 5) setStep((step + 1) as StepNum);
+    if (!validateCurrentStep(step)) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (step < 5) {
+      setStep((step + 1) as StepNum);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleClearDraft = () => {
@@ -350,7 +356,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   }}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                     active
-                      ? 'bg-ink text-white shadow-sm'
+                      ? 'bg-ink text-paper shadow-sm'
                       : done
                       ? 'bg-gold-50 text-ink hover:bg-gold-100'
                       : 'text-muted hover:bg-paper'
@@ -358,7 +364,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                 >
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${
-                      active ? 'bg-gold text-ink' : done ? 'bg-emerald-600 text-white' : 'bg-white border border-line'
+                      active ? 'bg-gold text-ink' : done ? 'bg-emerald-600 text-white' : 'bg-surface border border-line'
                     }`}
                   >
                     {done ? <Check className="w-3.5 h-3.5" /> : s.num}
@@ -392,7 +398,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     extension: 'docx'
                   })
                 }
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>{t.downloadAgainBtn}</span>
@@ -400,7 +406,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
               <button
                 type="button"
                 onClick={onGoToChecker}
-                className="px-3.5 py-2 rounded-lg bg-white border border-emerald-700 text-emerald-800 text-sm font-semibold hover:bg-emerald-100 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-surface border border-emerald-700 text-emerald-800 text-sm font-semibold hover:bg-emerald-100 cursor-pointer"
               >
                 {t.goToCheckerBtn}
               </button>
@@ -417,7 +423,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
         {/* Form Card */}
         <div className="lg:col-span-7 card p-5 sm:p-6 space-y-5">
           {validationError && (
-            <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm">
+            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm">
               <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
               <span>{validationError}</span>
             </div>
@@ -432,7 +438,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   <button
                     type="button"
                     onClick={() => updateField('thesisLanguage', 'ar')}
-                    className={`p-3 rounded-lg border text-start text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                    className={`p-3 rounded-xl border text-start text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                       values.thesisLanguage === 'ar'
                         ? 'border-ink bg-gold/15 ring-2 ring-gold text-ink'
                         : 'border-line hover:bg-paper text-ink-2'
@@ -443,7 +449,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   <button
                     type="button"
                     onClick={() => updateField('thesisLanguage', 'en')}
-                    className={`p-3 rounded-lg border text-start text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                    className={`p-3 rounded-xl border text-start text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                       values.thesisLanguage === 'en'
                         ? 'border-ink bg-gold/15 ring-2 ring-gold text-ink'
                         : 'border-line hover:bg-paper text-ink-2'
@@ -465,7 +471,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.studentNameAr}
                     onChange={(e) => updateField('studentNameAr', e.target.value)}
                     placeholder="أحمد محمد محمود المقدسي"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 </div>
                 <div>
@@ -478,7 +484,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.studentNameEn}
                     onChange={(e) => updateField('studentNameEn', e.target.value)}
                     placeholder="Ahmad Mohammad Mahmoud Al-Maqdisi"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 </div>
               </div>
@@ -494,7 +500,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.studentId}
                     onChange={(e) => updateField('studentId', e.target.value)}
                     placeholder="2241055"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 </div>
                 <div>
@@ -505,10 +511,10 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     <button
                       type="button"
                       onClick={() => updateField('studentGender', 'male')}
-                      className={`py-2.5 px-3 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer ${
+                      className={`py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer ${
                         values.studentGender === 'male'
-                          ? 'bg-ink text-white border-ink'
-                          : 'bg-white text-ink-2 border-line'
+                          ? 'bg-ink text-paper border-ink'
+                          : 'bg-surface text-ink-2 border-line'
                       }`}
                     >
                       {t.genderMale}
@@ -516,10 +522,10 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     <button
                       type="button"
                       onClick={() => updateField('studentGender', 'female')}
-                      className={`py-2.5 px-3 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer ${
+                      className={`py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer ${
                         values.studentGender === 'female'
-                          ? 'bg-ink text-white border-ink'
-                          : 'bg-white text-ink-2 border-line'
+                          ? 'bg-ink text-paper border-ink'
+                          : 'bg-surface text-ink-2 border-line'
                       }`}
                     >
                       {t.genderFemale}
@@ -536,7 +542,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   <select
                     value={values.facultyId}
                     onChange={(e) => handleFacultyChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-line bg-white focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                    className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   >
                     {facultiesCfg.faculties.map((fac) => (
                       <option key={fac.id} value={fac.id}>
@@ -552,7 +558,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   <select
                     value={values.programId}
                     onChange={(e) => handleProgramChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-line bg-white focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                    className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   >
                     {currentFaculty?.programs.map((prog) => (
                       <option key={prog.id} value={prog.id}>
@@ -574,7 +580,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.degreeEn}
                     onChange={(e) => updateField('degreeEn', e.target.value)}
                     placeholder="M.Sc."
-                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-sm"
                   />
                 </div>
                 <div>
@@ -587,7 +593,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.degreeAr}
                     onChange={(e) => updateField('degreeAr', e.target.value)}
                     placeholder="الماجستير في العلوم"
-                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-sm"
                   />
                 </div>
               </div>
@@ -607,7 +613,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.titleAr}
                   onChange={(e) => updateField('titleAr', e.target.value)}
                   placeholder="أثر توظيف تقنيات الذكاء الاصطناعي في تحسين جودة التعليم العالي في فلسطين"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                 />
               </div>
 
@@ -621,7 +627,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.titleEn}
                   onChange={(e) => updateField('titleEn', e.target.value)}
                   placeholder="The Impact of Artificial Intelligence Technologies on Higher Education Quality in Palestine"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                 />
               </div>
 
@@ -636,7 +642,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.hijriYear}
                     onChange={(e) => updateField('hijriYear', e.target.value)}
                     placeholder="1447"
-                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-sm"
                   />
                 </div>
                 <div>
@@ -649,7 +655,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.gregorianYear}
                     onChange={(e) => updateField('gregorianYear', e.target.value)}
                     placeholder="2026"
-                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-sm"
                   />
                 </div>
                 <div>
@@ -662,7 +668,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.defenseDate}
                     onChange={(e) => updateField('defenseDate', e.target.value)}
                     placeholder="15 / 06 / 2026"
-                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-sm"
                   />
                 </div>
               </div>
@@ -684,7 +690,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                           supervisorRankEn: enRank
                         }));
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-line bg-white text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-line bg-surface text-sm"
                     >
                       <option value="د.">د. / Dr.</option>
                       <option value="أ.د.">أ.د. / Prof.</option>
@@ -700,7 +706,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       value={values.supervisorNameAr}
                       onChange={(e) => updateField('supervisorNameAr', e.target.value)}
                       placeholder="خالد عبد الله الخطيب"
-                      className="w-full px-3 py-2 rounded-lg border border-line text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-line text-sm"
                     />
                   </div>
                   <div>
@@ -713,7 +719,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       value={values.supervisorNameEn}
                       onChange={(e) => updateField('supervisorNameEn', e.target.value)}
                       placeholder="Khaled Abdullah Al-Khatib"
-                      className="w-full px-3 py-2 rounded-lg border border-line text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-line text-sm"
                     />
                   </div>
                 </div>
@@ -729,14 +735,14 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                 </label>
 
                 {values.hasCoSupervisor && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-paper border border-line">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-paper border border-line">
                     <input
                       dir="rtl"
                       type="text"
                       value={values.coSupervisorNameAr}
                       onChange={(e) => updateField('coSupervisorNameAr', e.target.value)}
                       placeholder={t.coSupervisorArLabel}
-                      className="w-full px-3 py-2 rounded-lg border border-line bg-white text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-line bg-surface text-sm"
                     />
                     <input
                       dir="ltr"
@@ -744,7 +750,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       value={values.coSupervisorNameEn}
                       onChange={(e) => updateField('coSupervisorNameEn', e.target.value)}
                       placeholder={t.coSupervisorEnLabel}
-                      className="w-full px-3 py-2 rounded-lg border border-line bg-white text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-line bg-surface text-sm"
                     />
                   </div>
                 )}
@@ -766,7 +772,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     <select
                       value={values[rankKey]}
                       onChange={(e) => updateField(rankKey, e.target.value)}
-                      className="col-span-3 sm:col-span-2 px-2 py-2 rounded-lg border border-line bg-white text-xs sm:text-sm"
+                      className="col-span-3 sm:col-span-2 px-2 py-2 rounded-xl border border-line bg-surface text-xs sm:text-sm"
                     >
                       {isThesisAr ? (
                         <>
@@ -786,7 +792,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       value={values[nameKey]}
                       onChange={(e) => updateField(nameKey, e.target.value)}
                       placeholder={isThesisAr ? 'الاسم الكامل' : 'Full name'}
-                      className="col-span-5 sm:col-span-7 px-3 py-2 rounded-lg border border-line text-sm"
+                      className="col-span-5 sm:col-span-7 px-3 py-2 rounded-xl border border-line text-sm"
                     />
                   </div>
                 ))}
@@ -798,7 +804,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
           {step === 3 && (
             <div className="space-y-5">
               {/* Dedication */}
-              <div className="space-y-2 p-3.5 rounded-lg border border-line bg-paper/40">
+              <div className="space-y-2 p-3.5 rounded-xl border border-line bg-paper/40">
                 <label className="inline-flex items-center gap-2 text-sm font-bold text-ink cursor-pointer">
                   <input
                     type="checkbox"
@@ -819,13 +825,13 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         ? 'إلى والديّ الكريمين، وعائلتي، وكل من كان عوناً لي في مسيرتي العلمية...'
                         : 'To my parents, family, and everyone who supported me throughout this journey...'
                     }
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-line bg-white focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-surface focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 )}
               </div>
 
               {/* Acknowledgements */}
-              <div className="space-y-2 p-3.5 rounded-lg border border-line bg-paper/40">
+              <div className="space-y-2 p-3.5 rounded-xl border border-line bg-paper/40">
                 <label className="inline-flex items-center gap-2 text-sm font-bold text-ink cursor-pointer">
                   <input
                     type="checkbox"
@@ -846,13 +852,13 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         ? 'الحمد لله رب العالمين... أتقدم بخالص الشكر والتقدير إلى أستاذي المشرف وأعضاء لجنة المناقشة وجامعة القدس...'
                         : 'I would like to express my sincere gratitude to my supervisor, committee members, Al-Quds University...'
                     }
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-line bg-white focus:outline-none focus:ring-2 focus:ring-gold text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-surface focus:outline-none focus:ring-2 focus:ring-gold text-sm"
                   />
                 )}
               </div>
 
               {/* Definitions & Abbreviations Dynamic Table */}
-              <div className="space-y-3 p-3.5 rounded-lg border border-line bg-paper/40">
+              <div className="space-y-3 p-3.5 rounded-xl border border-line bg-paper/40">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="inline-flex items-center gap-2 text-sm font-bold text-ink cursor-pointer">
                     <input
@@ -892,7 +898,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                           value={item.term}
                           onChange={(e) => updateDefinition(idx, 'term', e.target.value)}
                           placeholder={isRtl ? 'المصطلح / الاختصار' : 'Term / Acronym'}
-                          className="col-span-4 px-2.5 py-1.5 rounded border border-line bg-white text-xs sm:text-sm"
+                          className="col-span-4 px-2.5 py-1.5 rounded border border-line bg-surface text-xs sm:text-sm"
                         />
                         <input
                           dir={isThesisAr ? 'rtl' : 'ltr'}
@@ -900,7 +906,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                           value={item.definition}
                           onChange={(e) => updateDefinition(idx, 'definition', e.target.value)}
                           placeholder={isRtl ? 'التعريف الإجرائي أو المعنى' : 'Definition'}
-                          className="col-span-7 px-2.5 py-1.5 rounded border border-line bg-white text-xs sm:text-sm"
+                          className="col-span-7 px-2.5 py-1.5 rounded border border-line bg-surface text-xs sm:text-sm"
                         />
                         <button
                           type="button"
@@ -935,7 +941,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.abstractAr}
                   onChange={(e) => updateField('abstractAr', e.target.value)}
                   placeholder="اكتب الملخص على شكل فقرات مترابطة (بدون نقاط) بحيث يغطي: حدود الدراسة ومجتمعها وعينتها، ما بحثته الدراسة، المنهجية، أهم النتائج، وأهم التوصيات..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm leading-relaxed"
                 />
                 {arAbsBullets && (
                   <p className="text-xs text-red-700 font-semibold">
@@ -948,7 +954,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.keywordsAr}
                   onChange={(e) => updateField('keywordsAr', e.target.value)}
                   placeholder="الكلمات المفتاحية: التعليم العالي، الذكاء الاصطناعي، جامعة القدس، فلسطين"
-                  className="w-full px-3.5 py-2 rounded-lg border border-line text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-line text-sm"
                 />
               </div>
 
@@ -966,7 +972,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.abstractEn}
                   onChange={(e) => updateField('abstractEn', e.target.value)}
                   placeholder="Write cohesive paragraphs (no bullets) covering: study scope/population/sample, what was studied, methodology, main findings, and key recommendations..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-line focus:outline-none focus:ring-2 focus:ring-gold text-sm leading-relaxed"
                 />
                 {enAbsBullets && (
                   <p className="text-xs text-red-700 font-semibold">
@@ -979,7 +985,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   value={values.keywordsEn}
                   onChange={(e) => updateField('keywordsEn', e.target.value)}
                   placeholder="Keywords: Higher Education, Artificial Intelligence, Al-Quds University, Palestine"
-                  className="w-full px-3.5 py-2 rounded-lg border border-line text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-line text-sm"
                 />
               </div>
             </div>
@@ -1025,7 +1031,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         rows={2}
                         value={values[key]}
                         onChange={(e) => updateField(key, e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-line text-xs sm:text-sm"
+                        className="w-full px-3 py-2 rounded-xl border border-line text-xs sm:text-sm"
                       />
                     </div>
                   ))}
@@ -1038,7 +1044,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                       rows={2}
                       value={values.studySample}
                       onChange={(e) => updateField('studySample', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-line text-xs sm:text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-line text-xs sm:text-sm"
                     />
                   </div>
                 </div>
@@ -1062,7 +1068,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                         ? 'القرآن الكريم.\nالخطيب، خالد. (2024). الذكاء الاصطناعي في التعليم. القدس: دار النشر.'
                         : 'Author, A. A. (2024). Title of study. Publisher.'
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-line text-xs sm:text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs sm:text-sm"
                   />
                 </div>
                 <div>
@@ -1075,7 +1081,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     value={values.appendix1Title}
                     onChange={(e) => updateField('appendix1Title', e.target.value)}
                     placeholder={isRtl ? 'الاستبانة بصورتها النهائية' : 'Final Questionnaire Instrument'}
-                    className="w-full px-3 py-2 rounded-lg border border-line text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-sm"
                   />
                 </div>
               </div>
@@ -1143,7 +1149,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                     {OptionalArabicIndexIds.map((idxId) => (
                       <label
                         key={idxId}
-                        className="flex items-center gap-2 p-2 rounded-lg border border-line hover:bg-paper cursor-pointer text-xs"
+                        className="flex items-center gap-2 p-2 rounded-xl border border-line hover:bg-paper cursor-pointer text-xs"
                       >
                         <input
                           type="checkbox"
@@ -1178,8 +1184,11 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
               {step > 1 && (
                 <button
                   type="button"
-                  onClick={() => setStep((step - 1) as StepNum)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-line hover:bg-paper text-sm font-semibold cursor-pointer"
+                  onClick={() => {
+                    setStep((step - 1) as StepNum);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="btn btn-ghost"
                 >
                   <BackIcon className="w-4 h-4" />
                   <span>{t.backBtn}</span>
@@ -1190,7 +1199,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-ink hover:bg-ink-2 text-white text-sm font-bold cursor-pointer"
+                  className="btn btn-dark px-6"
                 >
                   <span>{t.nextBtn}</span>
                   <NextIcon className="w-4 h-4 text-gold" />
@@ -1200,7 +1209,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
                   type="button"
                   disabled={isGenerating}
                   onClick={handleGenerateDocx}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gold hover:bg-gold-600 text-ink text-sm font-extrabold shadow-sm cursor-pointer disabled:opacity-60"
+                  className="btn btn-primary px-6"
                 >
                   <Download className="w-4 h-4" />
                   <span>{isGenerating ? t.generatingBtn : t.generateBtn}</span>
@@ -1211,7 +1220,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
         </div>
 
         {/* Live Paper Preview Card */}
-        <div className="lg:col-span-5 card p-4 sm:p-5 space-y-3 lg:sticky lg:top-24">
+        <div className="lg:col-span-5 card p-4 sm:p-5 space-y-3 lg:sticky lg:top-36 2xl:top-24">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-ink">
               <Eye className="w-4 h-4 text-gold" />
@@ -1251,7 +1260,7 @@ export const ThesisWizard: React.FC<ThesisWizardProps> = ({
           {/* Simulated A4 Paper Sheet */}
           <div
             dir={isThesisAr ? 'rtl' : 'ltr'}
-            className={`bg-white border-2 border-line rounded-lg p-6 min-h-[430px] flex flex-col justify-between text-black shadow-inner ${
+            className={`bg-white border-2 border-line rounded-xl p-6 min-h-[430px] flex flex-col justify-between text-black shadow-inner ${
               isThesisAr ? 'thesis-preview-ar' : 'thesis-preview-en'
             }`}
           >

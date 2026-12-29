@@ -1,5 +1,6 @@
 import React from 'react';
-import { ShieldCheck, Globe, FileText, CheckCircle2, Settings, Home, RefreshCw, Cloud } from 'lucide-react';
+import { ShieldCheck, Globe, FileText, CheckCircle2, Settings, Home, RefreshCw, Cloud, Moon, Sun } from 'lucide-react';
+import type { ThemeMode } from '../utils/theme';
 import { UILang, translations } from '../i18n/translations';
 import { RulesConfig, TextsConfig } from '../schemas/configSchema';
 
@@ -8,6 +9,8 @@ export type ActiveScreen = 'home' | 'create' | 'checker' | 'staff';
 interface HeaderProps {
   uiLang: UILang;
   onToggleLang: () => void;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   activeScreen: ActiveScreen;
   onNavigate: (s: ActiveScreen) => void;
   rules: RulesConfig;
@@ -20,6 +23,8 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   uiLang,
   onToggleLang,
+  theme,
+  onToggleTheme,
   activeScreen,
   onNavigate,
   texts,
@@ -47,7 +52,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onNavigate(item.id)}
             aria-current={active ? 'page' : undefined}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
-              active ? 'bg-ink text-white shadow-sm' : 'text-ink-2 hover:bg-paper hover:text-ink'
+              active ? 'bg-ink text-paper shadow-sm' : 'text-ink-2 hover:bg-paper hover:text-ink'
             }`}
           >
             <span className={active ? 'text-gold' : 'text-muted'}>{item.icon}</span>
@@ -59,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-line no-print">
+    <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-line no-print">
       <div className="h-1 bg-gradient-to-l from-gold via-gold-600 to-maroon" />
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
         <button
@@ -70,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({
           <img
             src="./assets/aqu-seal-tight.png"
             alt={isRtl ? texts.universityNameAr : texts.universityNameEn}
-            className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0"
+            className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0 rounded-xl bg-white p-0.5"
           />
           <div className="min-w-0">
             <div className="text-[11px] sm:text-xs font-bold text-gold-600 truncate">
@@ -82,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </button>
 
-        <div className="hidden lg:block">{nav}</div>
+        <div className="hidden 2xl:block">{nav}</div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           {onCheckUpdates && (
@@ -99,6 +104,15 @@ export const Header: React.FC<HeaderProps> = ({
           )}
           <button
             type="button"
+            onClick={onToggleTheme}
+            title={theme === 'dark' ? (isRtl ? 'الوضع الفاتح' : 'Light mode') : isRtl ? 'الوضع الداكن' : 'Dark mode'}
+            aria-label={theme === 'dark' ? (isRtl ? 'الوضع الفاتح' : 'Light mode') : isRtl ? 'الوضع الداكن' : 'Dark mode'}
+            className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-muted hover:text-ink hover:bg-paper transition-colors cursor-pointer"
+          >
+            {theme === 'dark' ? <Sun className="w-4.5 h-4.5 text-gold" /> : <Moon className="w-4.5 h-4.5" />}
+          </button>
+          <button
+            type="button"
             onClick={onToggleLang}
             className="btn btn-ghost px-3 py-2"
             aria-label="Switch interface language"
@@ -110,7 +124,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Mobile / tablet navigation */}
-      <div className="lg:hidden border-t border-line overflow-x-auto">
+      <div className="2xl:hidden border-t border-line overflow-x-auto">
         <div className="max-w-7xl mx-auto px-3 py-1.5">{nav}</div>
       </div>
     </header>
@@ -127,7 +141,7 @@ export const Footer: React.FC<{
   const isRtl = uiLang === 'ar';
 
   return (
-    <footer className="bg-ink text-[#a7abb8] mt-16 no-print">
+    <footer className="bg-[#16181f] text-[#a7abb8] mt-16 no-print border-t border-line">
       <div className="max-w-7xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3 text-xs sm:text-sm">
         <div className="flex items-start gap-3">
           <img
